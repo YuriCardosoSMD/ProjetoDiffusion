@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diffusion — Área do Aluno</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: #ffffff;
+      color: #000000;
+      padding: 24px 16px;
+      line-height: 1.45;
+    }
+
+    .page-wrapper {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Barra superior */
+    .top-bar {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid #000000;
+    }
+
+    .brand-area {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .brand-title {
+      font-size: 26px;
+      font-weight: bold;
+      color: #000000;
+    }
+
+    .role-badge {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      border: 1px solid #000000;
+      padding: 2px 6px;
+      background-color: #f2f2f2;
+    }
+
+    .student-session {
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .logout-link {
+      color: #000000;
+      text-decoration: underline;
+      margin-left: 10px;
+      font-weight: bold;
+    }
+
+    /* Resumo rápido */
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      border: 1px solid #000000;
+      background-color: #f7f7f7;
+      margin-bottom: 24px;
+    }
+
+    .summary-item {
+      flex: 1;
+      min-width: 150px;
+      padding: 10px 14px;
+      border-right: 1px solid #000000;
+      font-size: 13px;
+    }
+
+    .summary-item:last-child {
+      border-right: none;
+    }
+
+    .summary-number {
+      display: block;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+
+    /* Painel da Unidade Desbloqueada */
+    .unit-panel {
+      border: 2px solid #000000;
+    }
+
+    .unit-panel-header {
+      background-color: #000000;
+      color: #ffffff;
+      padding: 14px 16px;
+    }
+
+    .unit-panel-header h2 {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+
+    .unit-panel-header p {
+      font-size: 13px;
+      color: #e5e5e5;
+    }
+
+    /* Barras de Filtro (Subtópico 1A-1C e Habilidade) */
+    .filters-container {
+      background-color: #f2f2f2;
+      border-bottom: 1px solid #000000;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .filter-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-title {
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+      min-width: 110px;
+    }
+
+    .filter-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      font-family: Arial, Helvetica, sans-serif;
+      font-weight: bold;
+      background-color: #ffffff;
+      color: #000000;
+      border: 1px solid #000000;
+      border-radius: 0;
+      cursor: pointer;
+    }
+
+    .filter-btn:hover {
+      background-color: #e5e5e5;
+    }
+
+    .filter-btn.active {
+      background-color: #000000;
+      color: #ffffff;
+    }
+
+    /* Lista de Atividades */
+    .activity-list {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .activity-card {
+      border: 1px solid #000000;
+      padding: 14px 16px;
+      background-color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .activity-card.hidden {
+      display: none;
+    }
+
+    .activity-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border: 1px solid #000000;
+    }
+
+    .tag-lesson {
+      background-color: #000000;
+      color: #ffffff;
+    }
+
+    .tag-skill {
+      background-color: #ffffff;
+      color: #000000;
+    }
+
+    .tag-mode {
+      background-color: #f2f2f2;
+      color: #000000;
+    }
+
+    .tag-status-done {
+      background-color: #e5e5e5;
+      color: #000000;
+    }
+
+    .activity-title {
+      font-size: 15px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+
+    .activity-desc {
+      font-size: 13px;
+      color: #222222;
+      margin-bottom: 6px;
+    }
+
+    .teacher-note {
+      font-size: 12px;
+      background-color: #f7f7f7;
+      border-left: 3px solid #000000;
+      padding: 6px 10px;
+      margin-top: 6px;
+    }
+
+    .activity-action {
+      min-width: 160px;
+      text-align: right;
+    }
+
+    .btn-action {
+      display: inline-block;
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: bold;
+      font-family: Arial, Helvetica, sans-serif;
+      text-align: center;
+      text-decoration: none;
+      border: 1px solid #000000;
+      border-radius: 0;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background-color: #000000;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: #ffffff;
+      color: #000000;
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: #000000;
+    }
+
+    .btn-secondary:hover {
+      background-color: #f2f2f2;
+    }
+
+    .single-attempt-note {
+      display: block;
+      font-size: 11px;
+      color: #444444;
+      margin-top: 5px;
+    }
+
+    .empty-filter-msg {
+      display: none;
+      padding: 18px;
+      border: 1px dashed #000000;
+      text-align: center;
+      font-size: 13px;
+    }
+
+    /* Barra de teste do protótipo */
+    .prototype-bar {
+      margin-top: 18px;
+      padding: 10px 14px;
+      border: 1px dashed #000000;
+      background-color: #f7f7f7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .btn-test {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: #ffffff;
+      color: #000000;
+      border: 1px solid #000000;
+      cursor: pointer;
+    }
+
+    .btn-test:hover {
+      background-color: #000000;
+      color: #ffffff;
+    }
+
+    .page-footer {
+      margin-top: 28px;
+      padding-top: 12px;
+      border-top: 1px solid #000000;
+      text-align: center;
+      font-size: 12px;
+      color: #444444;
+    }
+
+    @media (max-width: 720px) {
+      .role-badge {
+        position: static;
+        transform: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .activity-card {
+        flex-direction: column;
+      }
+
+      .activity-action {
+        width: 100%;
+        text-align: left;
+      }
+
+      .summary-item {
+        border-right: none;
+        border-bottom: 1px solid #000000;
+      }
+
+      .summary-item:last-child {
+        border-bottom: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrapper">
+    <!-- Cabeçalho superior -->
+    <header class="top-bar">
+      <div class="brand-area">
+        <span class="brand-title">Diffusion</span>
+      </div>
+      <span class="role-badge">Área do Aluno</span>
+      <div class="student-session">
+        Aluno: <strong>Lucas Almeida</strong> | Código: <strong>ALU-104</strong>
+        <a href="index.html" class="logout-link">Sair</a>
+      </div>
+    </header>
+
+    <!-- Resumo rápido -->
+    <section class="summary-strip" aria-label="Resumo de progresso">
+      <div class="summary-item">
+        <span class="summary-number" id="unlocked-count">1 de 6</span>
+        Unidades desbloqueadas
+      </div>
+      <div class="summary-item">
+        <span class="summary-number" id="u1-progress-summary">4 de 6</span>
+        Atividades da Unidade 1
+      </div>
+      <div class="summary-item">
+        <span class="summary-number">1</span>
+        Aguardando correção
+      </div>
+      <div class="summary-item">
+        <span class="summary-number">Iniciante</span>
+        Nível atual
+      </div>
+    </section>
+
+    <!-- Conteúdo da Unidade Aberta -->
+    <main class="unit-panel">
+      <div class="unit-panel-header">
+        <h2 id="panel-title">Unidade 1 — Primeiros Contatos, Origens & Sala de Aula (1A – 1C)</h2>
+        <p id="panel-desc">Assuntos cobertos: 1A (Verbo be +, dias, números 0–20), 1B (Verbo be ?/–, países, números 21–100) e 1C (Possessivos e sala de aula).</p>
+      </div>
+
+      <!-- Filtros por Assunto (1A-1C) e Habilidade -->
+      <div class="filters-container">
+        <div class="filter-row" role="toolbar" aria-label="Filtrar por assunto da unidade">
+          <span class="filter-title">Assunto:</span>
+          <button type="button" class="filter-btn active" data-lesson="all" onclick="filterLesson('all')">Todos (1A–1C)</button>
+          <button type="button" class="filter-btn" data-lesson="1A" onclick="filterLesson('1A')">1A</button>
+          <button type="button" class="filter-btn" data-lesson="1B" onclick="filterLesson('1B')">1B</button>
+          <button type="button" class="filter-btn" data-lesson="1C" onclick="filterLesson('1C')">1C</button>
+        </div>
+
+        <div class="filter-row" role="toolbar" aria-label="Filtrar por habilidade">
+          <span class="filter-title">Habilidade:</span>
+          <button type="button" class="filter-btn active" data-skill="all" onclick="filterSkill('all')">Todas</button>
+          <button type="button" class="filter-btn" data-skill="reading" onclick="filterSkill('reading')">Reading</button>
+          <button type="button" class="filter-btn" data-skill="listening" onclick="filterSkill('listening')">Listening</button>
+          <button type="button" class="filter-btn" data-skill="writing" onclick="filterSkill('writing')">Writing</button>
+          <button type="button" class="filter-btn" data-skill="speaking" onclick="filterSkill('speaking')">Speaking</button>
+          <button type="button" class="filter-btn" data-skill="grammar" onclick="filterSkill('grammar')">Grammar / Vocab</button>
+        </div>
+      </div>
+
+      <!-- Lista de Atividades da Unidade 1 -->
+      <div class="activity-list" id="activity-list">
+        <!-- 1A -->
+        <article class="activity-card" data-unit="u1" data-lesson="1A" data-skill="grammar">
+          <div>
+            <div class="activity-tags">
+              <span class="tag tag-lesson">Assunto 1A</span>
+              <span class="tag tag-skill">Grammar / Vocab</span>
+              <span class="tag tag-mode">Homework</span>
+              <span class="tag tag-status-done">Status: Concluída (8/10 acertos)</span>
+            </div>
+            <div class="activity-title">1A.1 — Verbo Be (+), Contrações, Dias e Números (0–20)</div>
+            <p class="activity-desc">Complete frases com contrações (I'm, he's, we're), dias da semana e sequências numéricas.</p>
+          </div>
+          <div class="activity-action">
+            <a href="#" class="btn-action btn-secondary">Ver gabarito</a>
+            <span class="single-attempt-note">Envio único concluído</span>
+          </div>
+        </article>
+
+        <article class="activity-card" data-unit="u1" data-lesson="1A" data-skill="speaking">
+          <div>
+            <div class="activity-tags">
+              <span class="tag tag-lesson">Assunto 1A</span>
+              <span class="tag tag-skill">Speaking</span>
+              <span class="tag tag-mode">Em aula</span>
+              <span class="tag tag-status-done">Status: Concluída em aula</span>
+            </div>
+            <div class="activity-title">1A.2 — Cartões de Cena: Primeiras Apresentações</div>
+            <p class="activity-desc">Roteiro de conversa ao vivo com o professor para praticar saudações, nomes e telefones.</p>
+            <div class="teacher-note">
+              <strong>Observação do professor:</strong> Ótima fluidez nas saudações e números até 20.
+            </div>
+          </div>
+          <div class="activity-action">
+            <a href="#" class="btn-action btn-secondary">Abrir cartão</a>
+            <span class="single-attempt-note">Prática mediada</span>
+          </div>
+        </article>
+
+        <!-- 1B -->
+        <article class="activity-card" data-unit="u1" data-lesson="1B" data-skill="reading">
+          <div>
+            <div class="activity-tags">
+              <span class="tag tag-lesson">Assunto 1B</span>
+              <span class="tag tag-skill">Reading</span>
+              <span class="tag tag-mode">Homework</span>
+              <span class="tag tag-status-done">Status: Corrigida (4/4 acertos)</span>
+            </div>
+            <div class="activity-title">1B.1 — Perfis Internacionais: Países e Nacionalidades</div>
+            <p class="activity-desc">Leia 3 perfis curtos e responda às perguntas de compreensão e contexto.</p>
+            <div class="teacher-note">
+              <strong>Comentário do professor:</strong> Leitura precisa! Atenção apenas à escrita de "Brazilian" com maiúscula.
+            </div>
+          </div>
+          <div class="activity-action">
+            <a href="#" class="btn-action btn-secondary">Ver resposta</a>
+            <span class="single-attempt-note">Envio único concluído</span>
+          </div>
+        </article>
+
+        <article class="activity-card" data-unit="u1" data-lesson="1B" data-skill="listening">
+          <div>
+            <div class="activity-tags">
+              <span class="tag tag-lesson">Assunto 1B</span>
+              <span class="tag tag-skill">Listening</span>
+              <span class="tag tag-mode">Homework</span>
+              <span class="tag status-pending-tag">Status: Pendente</span>
+            </div>
+            <div class="activity-title">1B.2 — Contrastes de Números (13/30, 14/40) e Origens</div>
+            <p class="activity-desc">Ouça os 4 áudios curtos e identifique o país e o número exato entre 21 e 100.</p>
+          </div>
+          <div class="activity-action">
+            <a href="#" class="btn-action btn-primary">Abrir atividade</a>
+            <span class="single-attempt-note">Atenção: envio único</span>
+          </div>
+        </article>
+
+        <!-- 1C -->
+        <article class="activity-card" data-unit="u1" data-lesson="1C" data-skill="grammar">
+          <div>
+            <div class="activity-tags">
+              <span class="tag tag-lesson">Assunto 1C</span>
+              <span class="tag tag-skill">Grammar / Vocab</span>
+              <span class="tag tag-mode">Homework</span>
+              <span class="tag tag-status-done">Status: Aguardando correção</span>
+            </div>
+            <div class="activity-title">1C.1 — Adjetivos Possessivos (my, your, his, her) e Comandos</div>
+            <p class="activity-desc">Associe instruções de sala de aula e complete perguntas de dados pessoais.</p>
+          </div>
+          <div class="activity-action">
+            <a href="#" class="btn-action btn-secondary">Ver envio</a>
+            <span class="single-attempt-note">Enviada em 19/11</span>
+          </div>
+        </article>
+
+        <article class="activity-card" data-unit="u1" data-lesson="1C" data-skill="writing">
+          <div>
+            <div class="activity-tags">
+              <span class="tag tag-lesson">Assunto 1C</span>
+              <span class="tag tag-skill">Writing</span>
+              <span class="tag tag-mode">Homework</span>
+              <span class="tag status-pending-tag">Status: Pendente</span>
+            </div>
+            <div class="activity-title">1C.2 — Ficha de Cadastro e Mini-Apresentação</div>
+            <p class="activity-desc">Preencha os dados básicos (soletração, país, contato) e escreva 3 frases sobre você.</p>
+          </div>
+          <div class="activity-action">
+            <a href="#" class="btn-action btn-primary">Abrir atividade</a>
+            <span class="single-attempt-note">Atenção: envio único</span>
+          </div>
+        </article>
+
+        <!-- UNIDADE 2 -->
+        <article class="activity-card hidden" data-unit="u2" data-lesson="2A" data-skill="grammar">
+          <div>
+            <div class="activity-tags">
+              <span class="tag tag-lesson">Assunto 2A</span>
+              <span class="tag tag-skill">Grammar / Vocab</span>
+              <span class="tag tag-mode">Homework</span>
+              <span class="tag">Status: Pendente</span>
+            </div>
+            <div class="activity-title">2A.1 — Objetos do Dia a Dia, Plurais e This / That / These / Those</div>
+            <p class="activity-desc">Identifique objetos próximos e distantes usando artigos e demonstrativos.</p>
+          </div>
+          <div class="activity-action">
+            <a href="#" class="btn-action btn-primary">Abrir atividade</a>
+            <span class="single-attempt-note">Atenção: envio único</span>
+          </div>
+        </article>
+
+        <div class="empty-filter-msg" id="empty-msg">
+          Nenhuma atividade encontrada nesta unidade para a combinação de assunto e habilidade selecionada.
+        </div>
+      </div>
+    </main>
+
+    <!-- Barra auxiliar apenas para você testar o desbloqueio no navegador -->
+    <div class="prototype-bar">
+      <span><strong>Controle de teste do protótipo:</strong> veja como a Unidade 2 é liberada após concluir a Unidade 1.</span>
+      <button type="button" class="btn-test" id="btn-simulate" onclick="simulateCompleteU1()">Simular conclusão da Unidade 1</button>
+    </div>
+
+    <footer class="page-footer">
+      Diffusion — Área do Aluno (Esqueleto em preto e branco)
+    </footer>
+  </div>
+
+  <script>
+    let currentUnit = 'u1';
+    let currentLesson = 'all';
+    let currentSkill = 'all';
+    let u2Unlocked = false;
+
+    const unitMeta = {
+      u1: {
+        title: 'Unidade 1 — Primeiros Contatos, Origens & Sala de Aula (1A – 1C)',
+        desc: 'Assuntos cobertos: 1A (Verbo be +, dias, números 0–20), 1B (Verbo be ?/–, países, números 21–100) e 1C (Possessivos e sala de aula).',
+        lessons: ['1A', '1B', '1C']
+      },
+      u2: {
+        title: 'Unidade 2 — Objetos, Descrições & Estados (2A – 2C)',
+        desc: 'Assuntos cobertos: 2A (a/an, plurais, demonstrativos), 2B (cores e adjetivos) e 2C (imperativos, let’s e estados).',
+        lessons: ['2A', '2B', '2C']
+      }
+    };
+
+    function filterLesson(lesson) {
+      currentLesson = lesson;
+      document.querySelectorAll('[data-lesson]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lesson === lesson);
+      });
+      applyFilters();
+    }
+
+    function filterSkill(skill) {
+      currentSkill = skill;
+      document.querySelectorAll('[data-skill]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.skill === skill);
+      });
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const cards = document.querySelectorAll('.activity-card');
+      let visibleCount = 0;
+
+      cards.forEach(card => {
+        const matchUnit = card.dataset.unit === currentUnit;
+        const matchLesson = currentLesson === 'all' || card.dataset.lesson === currentLesson;
+        const matchSkill = currentSkill === 'all' || card.dataset.skill === currentSkill;
+
+        if (matchUnit && matchLesson && matchSkill) {
+          card.classList.remove('hidden');
+          visibleCount++;
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('empty-msg').style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+
+    function simulateCompleteU1() {
+      u2Unlocked = true;
+      currentUnit = 'u2';
+
+      document.getElementById('u1-progress-summary').textContent = '6 de 6';
+      document.getElementById('unlocked-count').textContent = '2 de 6';
+
+      document.querySelectorAll('.status-pending-tag').forEach(tag => {
+        tag.textContent = 'Status: Concluída';
+        tag.classList.add('tag-status-done');
+      });
+
+      document.getElementById('panel-title').textContent = unitMeta.u2.title;
+      document.getElementById('panel-desc').textContent = unitMeta.u2.desc;
+
+      const lessonButtons = document.querySelectorAll('[data-lesson]');
+      const lessons = unitMeta.u2.lessons;
+      lessonButtons[0].textContent = `Todos (${lessons[0]}–${lessons[2]})`;
+      lessonButtons[1].textContent = lessons[0];
+      lessonButtons[1].dataset.lesson = lessons[0];
+      lessonButtons[2].textContent = lessons[1];
+      lessonButtons[2].dataset.lesson = lessons[1];
+      lessonButtons[3].textContent = lessons[2];
+      lessonButtons[3].dataset.lesson = lessons[2];
+
+      currentLesson = 'all';
+      currentSkill = 'all';
+      lessonButtons.forEach((btn, idx) => btn.classList.toggle('active', idx === 0));
+      document.querySelectorAll('[data-skill]').forEach((btn, idx) => btn.classList.toggle('active', idx === 0));
+
+      applyFilters();
+
+      const btn = document.getElementById('btn-simulate');
+      btn.textContent = 'Unidade 2 desbloqueada e aberta!';
+      btn.disabled = true;
+    }
+  </script>
+</body>
+</html>

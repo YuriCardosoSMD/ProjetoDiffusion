@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diffusion — Login</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="page-wrapper">
+        <header class="top-header">
+            <div class="brand-title">Diffusion</div>
+            <p class="brand-subtitle">Bem-vindo ao seu portal de aprendizado de lingua inglesa</p>
+        </header>
+
+        <div class="info-bar">
+            <strong>Acesso rápido:</strong> Alunos entram com o código fornecido pelo professor. Professores entram com
+            e-mail e senha.
+        </div>
+
+        <main class="login-columns">
+            <!-- Acesso do Aluno -->
+            <section class="login-box student-box">
+                <div class="box-header">Acesso do Aluno</div>
+                <p class="box-description">
+                    Digite o código/ID informado pelo seu professor para abrir suas atividades.
+                </p>
+
+                <form id="student-login-form" action="PaginaUnidades.html" method="get">
+                    <div class="field-group">
+                        <label for="student-id">Código / ID do aluno:</label>
+                        <input type="text" id="student-id" name="student_id" class="code-input"
+                            placeholder="Ex.: ALU-104" required>
+                    </div>
+
+                    <button type="submit" class="submit-btn">Entrar</button>
+                </form>
+            </section>
+
+            <!-- Acesso do Professor -->
+            <section class="login-box">
+                <div class="box-header">Acesso do Professor</div>
+                <p class="box-description">
+                    Acesse sua conta para gerenciar alunos, atribuir lições e corrigir tarefas.
+                </p>
+
+                <form action="#" method="post">
+                    <div class="field-group">
+                        <label for="teacher-email">E-mail:</label>
+                        <input type="email" id="teacher-email" name="email" placeholder="professor@dominio.com"
+                            required>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="teacher-password">Senha:</label>
+                        <input type="password" id="teacher-password" name="password" required>
+                    </div>
+
+                    <button type="submit" class="submit-btn">Entrar</button>
+
+                    <div class="box-footer-links">
+                        <a href="#">Esqueci minha senha</a>
+                        <a href="#">Cadastrar professor</a>
+                    </div>
+                </form>
+            </section>
+        </main>
+
+        <footer class="page-footer">
+            Diffusion — Portal de apoio a aulas particulares de inglês
+        </footer>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'diffusion_saved_student_id';
+        const studentInput = document.getElementById('student-id');
+        const studentForm = document.getElementById('student-login-form');
+
+        // Carrega o código salvo ao abrir a página
+        const savedCode = localStorage.getItem(STORAGE_KEY);
+        if (savedCode) {
+            studentInput.value = savedCode;
+        }
+
+        // Salva enquanto digita
+        studentInput.addEventListener('input', () => {
+            localStorage.setItem(STORAGE_KEY, studentInput.value.trim().toUpperCase());
+        });
+
+        // Garante que fique salvo e redireciona para PaginaUnidades.html
+        studentForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const code = studentInput.value.trim().toUpperCase();
+            if (!code) return;
+
+            localStorage.setItem(STORAGE_KEY, code);
+            window.location.href = `PaginaUnidades.html?codigo=${encodeURIComponent(code)}`;
+        });
+    </script>
+</body>
+
+</html>
