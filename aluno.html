@@ -3,369 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Diffusion — Área do Aluno</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: Arial, Helvetica, sans-serif;
-      background-color: #ffffff;
-      color: #000000;
-      padding: 24px 16px;
-      line-height: 1.45;
-    }
-
-    .page-wrapper {
-      max-width: 960px;
-      margin: 0 auto;
-    }
-
-    /* Barra superior */
-    .top-bar {
-      position: relative;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding-bottom: 14px;
-      margin-bottom: 18px;
-      border-bottom: 2px solid #000000;
-    }
-
-    .brand-area {
-      display: flex;
-      align-items: baseline;
-      gap: 12px;
-    }
-
-    .brand-title {
-      font-size: 26px;
-      font-weight: bold;
-      color: #000000;
-    }
-
-    .role-badge {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 12px;
-      font-weight: bold;
-      text-transform: uppercase;
-      border: 1px solid #000000;
-      padding: 2px 6px;
-      background-color: #f2f2f2;
-    }
-
-    .student-session {
-      font-size: 13px;
-      text-align: right;
-    }
-
-    .logout-link {
-      color: #000000;
-      text-decoration: underline;
-      margin-left: 10px;
-      font-weight: bold;
-    }
-
-    /* Resumo rápido */
-    .summary-strip {
-      display: flex;
-      flex-wrap: wrap;
-      border: 1px solid #000000;
-      background-color: #f7f7f7;
-      margin-bottom: 24px;
-    }
-
-    .summary-item {
-      flex: 1;
-      min-width: 150px;
-      padding: 10px 14px;
-      border-right: 1px solid #000000;
-      font-size: 13px;
-    }
-
-    .summary-item:last-child {
-      border-right: none;
-    }
-
-    .summary-number {
-      display: block;
-      font-size: 18px;
-      font-weight: bold;
-      margin-bottom: 2px;
-    }
-
-    /* Painel da Unidade Desbloqueada */
-    .unit-panel {
-      border: 2px solid #000000;
-    }
-
-    .unit-panel-header {
-      background-color: #000000;
-      color: #ffffff;
-      padding: 14px 16px;
-    }
-
-    .unit-panel-header h2 {
-      font-size: 18px;
-      margin-bottom: 4px;
-    }
-
-    .unit-panel-header p {
-      font-size: 13px;
-      color: #e5e5e5;
-    }
-
-    /* Barras de Filtro (Subtópico 1A-1C e Habilidade) */
-    .filters-container {
-      background-color: #f2f2f2;
-      border-bottom: 1px solid #000000;
-      padding: 12px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .filter-row {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .filter-title {
-      font-size: 12px;
-      font-weight: bold;
-      text-transform: uppercase;
-      min-width: 110px;
-    }
-
-    .filter-btn {
-      padding: 4px 10px;
-      font-size: 12px;
-      font-family: Arial, Helvetica, sans-serif;
-      font-weight: bold;
-      background-color: #ffffff;
-      color: #000000;
-      border: 1px solid #000000;
-      border-radius: 0;
-      cursor: pointer;
-    }
-
-    .filter-btn:hover {
-      background-color: #e5e5e5;
-    }
-
-    .filter-btn.active {
-      background-color: #000000;
-      color: #ffffff;
-    }
-
-    /* Lista de Atividades */
-    .activity-list {
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .activity-card {
-      border: 1px solid #000000;
-      padding: 14px 16px;
-      background-color: #ffffff;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-    }
-
-    .activity-card.hidden {
-      display: none;
-    }
-
-    .activity-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
-    .tag {
-      font-size: 11px;
-      font-weight: bold;
-      text-transform: uppercase;
-      padding: 2px 7px;
-      border: 1px solid #000000;
-    }
-
-    .tag-lesson {
-      background-color: #000000;
-      color: #ffffff;
-    }
-
-    .tag-skill {
-      background-color: #ffffff;
-      color: #000000;
-    }
-
-    .tag-mode {
-      background-color: #f2f2f2;
-      color: #000000;
-    }
-
-    .tag-status-done {
-      background-color: #e5e5e5;
-      color: #000000;
-    }
-
-    .activity-title {
-      font-size: 15px;
-      font-weight: bold;
-      margin-bottom: 4px;
-    }
-
-    .activity-desc {
-      font-size: 13px;
-      color: #222222;
-      margin-bottom: 6px;
-    }
-
-    .teacher-note {
-      font-size: 12px;
-      background-color: #f7f7f7;
-      border-left: 3px solid #000000;
-      padding: 6px 10px;
-      margin-top: 6px;
-    }
-
-    .activity-action {
-      min-width: 160px;
-      text-align: right;
-    }
-
-    .btn-action {
-      display: inline-block;
-      width: 100%;
-      padding: 8px 12px;
-      font-size: 13px;
-      font-weight: bold;
-      font-family: Arial, Helvetica, sans-serif;
-      text-align: center;
-      text-decoration: none;
-      border: 1px solid #000000;
-      border-radius: 0;
-      cursor: pointer;
-    }
-
-    .btn-primary {
-      background-color: #000000;
-      color: #ffffff;
-    }
-
-    .btn-primary:hover {
-      background-color: #ffffff;
-      color: #000000;
-    }
-
-    .btn-secondary {
-      background-color: #ffffff;
-      color: #000000;
-    }
-
-    .btn-secondary:hover {
-      background-color: #f2f2f2;
-    }
-
-    .single-attempt-note {
-      display: block;
-      font-size: 11px;
-      color: #444444;
-      margin-top: 5px;
-    }
-
-    .empty-filter-msg {
-      display: none;
-      padding: 18px;
-      border: 1px dashed #000000;
-      text-align: center;
-      font-size: 13px;
-    }
-
-    /* Barra de teste do protótipo */
-    .prototype-bar {
-      margin-top: 18px;
-      padding: 10px 14px;
-      border: 1px dashed #000000;
-      background-color: #f7f7f7;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 12px;
-    }
-
-    .btn-test {
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: bold;
-      font-family: Arial, Helvetica, sans-serif;
-      background-color: #ffffff;
-      color: #000000;
-      border: 1px solid #000000;
-      cursor: pointer;
-    }
-
-    .btn-test:hover {
-      background-color: #000000;
-      color: #ffffff;
-    }
-
-    .page-footer {
-      margin-top: 28px;
-      padding-top: 12px;
-      border-top: 1px solid #000000;
-      text-align: center;
-      font-size: 12px;
-      color: #444444;
-    }
-
-    @media (max-width: 720px) {
-      .role-badge {
-        position: static;
-        transform: none;
-      }
-    }
-
-    @media (max-width: 560px) {
-      .activity-card {
-        flex-direction: column;
-      }
-
-      .activity-action {
-        width: 100%;
-        text-align: left;
-      }
-
-      .summary-item {
-        border-right: none;
-        border-bottom: 1px solid #000000;
-      }
-
-      .summary-item:last-child {
-        border-bottom: none;
-      }
-    }
-  </style>
+  <title>Diffusion — Unidade 1 • 1A • Welcome to the Sunrise Club</title>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/aluno-layout.css">
+  <link rel="stylesheet" href="css/aluno-capitulo.css">
 </head>
 <body>
   <div class="page-wrapper">
+
     <!-- Cabeçalho superior -->
     <header class="top-bar">
       <div class="brand-area">
@@ -378,293 +23,398 @@
       </div>
     </header>
 
-    <!-- Resumo rápido -->
-    <section class="summary-strip" aria-label="Resumo de progresso">
-      <div class="summary-item">
-        <span class="summary-number" id="unlocked-count">1 de 6</span>
-        Unidades desbloqueadas
-      </div>
-      <div class="summary-item">
-        <span class="summary-number" id="u1-progress-summary">4 de 6</span>
-        Atividades da Unidade 1
-      </div>
-      <div class="summary-item">
-        <span class="summary-number">1</span>
-        Aguardando correção
-      </div>
-      <div class="summary-item">
-        <span class="summary-number">Iniciante</span>
-        Nível atual
-      </div>
-    </section>
+    <!-- Botão de retorno -->
+    <div class="nav-bar">
+      <a href="PaginaAssuntos.html" class="back-btn">← Voltar</a>
+    </div>
 
-    <!-- Conteúdo da Unidade Aberta -->
     <main class="unit-panel">
+
+      <!-- Título do capítulo -->
       <div class="unit-panel-header">
-        <h2 id="panel-title">Unidade 1 — Primeiros Contatos, Origens & Sala de Aula (1A – 1C)</h2>
-        <p id="panel-desc">Assuntos cobertos: 1A (Verbo be +, dias, números 0–20), 1B (Verbo be ?/–, países, números 21–100) e 1C (Possessivos e sala de aula).</p>
+        <div class="eyebrow">Unidade 1 • Assunto 1A</div>
+        <h2>Welcome to the Sunrise Club</h2>
+        <p>Primeiros Contatos &amp; Apresentações — Verbo be (+), dias da semana e números de 0 a 20.</p>
       </div>
 
-      <!-- Filtros por Assunto (1A-1C) e Habilidade -->
-      <div class="filters-container">
-        <div class="filter-row" role="toolbar" aria-label="Filtrar por assunto da unidade">
-          <span class="filter-title">Assunto:</span>
-          <button type="button" class="filter-btn active" data-lesson="all" onclick="filterLesson('all')">Todos (1A–1C)</button>
-          <button type="button" class="filter-btn" data-lesson="1A" onclick="filterLesson('1A')">1A</button>
-          <button type="button" class="filter-btn" data-lesson="1B" onclick="filterLesson('1B')">1B</button>
-          <button type="button" class="filter-btn" data-lesson="1C" onclick="filterLesson('1C')">1C</button>
+      <!-- Introdução ao capítulo -->
+      <section class="intro-section" aria-label="Introdução ao capítulo">
+        <div class="section-title">Introdução ao capítulo</div>
+
+        <div class="intro-text">
+          <p>
+            Imagine que hoje é o seu primeiro dia no <strong>Sunrise Club</strong>, um clube comunitário (fictício) com
+            aulas de cerâmica, natação e xadrez. Na recepção, você vai se apresentar, conhecer outros membros e
+            descobrir os horários das atividades. É nesse cenário que vamos estudar o verbo <em>be</em> nas frases
+            afirmativas, os pronomes sujeito (<em>I, you, he, she, it, we, they</em>) e as contrações usadas no
+            dia a dia (<em>I'm, she's, they're</em>).
+          </p>
+          <p>
+            Você também vai praticar os dias da semana para ler a agenda do clube e os números de 0 a 20 para
+            dizer o número do seu armário e o telefone da recepção. Na pronúncia, o foco está nos sons vocálicos,
+            na sílaba tônica (<em>word stress</em>) e no ritmo das contrações.
+          </p>
         </div>
 
+        <div class="topic-box mb-14">
+          <h3>Conheça as pessoas do clube</h3>
+          <div class="topic-body">
+            <ul>
+              <li><strong>Tomás</strong> — recepcionista. Ele recebe os novos membros de segunda a sábado.</li>
+              <li><strong>Dora</strong> — professora de cerâmica. Ela dá aula às terças e quintas.</li>
+              <li><strong>Kenji</strong> — instrutor de natação. Ele dá aula às segundas e sextas.</li>
+              <li><strong>Priya</strong> — organizadora do clube de xadrez. Ela é a responsável pelas quartas-feiras.</li>
+            </ul>
+            <div class="teacher-note">
+              <strong>Cena de abertura:</strong><br>
+              Tomás: Hi! I'm Tomás. You're a new member, right?<br>
+              You: Yes, I am. I'm ____.<br>
+              Tomás: Welcome! Dora and Kenji are in the garden. They're friendly.
+            </div>
+          </div>
+        </div>
+
+        <div class="topics-grid">
+          <div class="topic-box">
+            <h3>O que você vai estudar</h3>
+            <div class="topic-body">
+              <ul>
+                <li><strong>Gramática:</strong> verbo <em>be</em> (+), formas plenas e contrações, pronomes sujeito.</li>
+                <li><strong>Vocabulário:</strong> saudações, apresentações, dias da semana e números 0–20.</li>
+                <li><strong>Pronúncia:</strong> vogais, <em>word stress</em> e ritmo.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="topic-box">
+            <h3>Ao final, você será capaz de</h3>
+            <div class="topic-body">
+              <ul>
+                <li>Se apresentar e apresentar outra pessoa.</li>
+                <li>Transformar formas plenas em contrações (<em>I am → I'm</em>).</li>
+                <li>Escrever e falar os dias da semana corretamente.</li>
+                <li>Dizer e entender números e telefones.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="topic-box mb-14">
+          <h3>Resumo rápido: verbo be (+)</h3>
+          <div class="topic-body">
+            <table class="contractions">
+              <thead>
+                <tr>
+                  <th>Pronome</th>
+                  <th>Forma plena</th>
+                  <th>Contração</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>I</td><td>I am</td><td>I'm</td></tr>
+                <tr><td>you</td><td>you are</td><td>you're</td></tr>
+                <tr><td>he</td><td>he is</td><td>he's</td></tr>
+                <tr><td>she</td><td>she is</td><td>she's</td></tr>
+                <tr><td>it</td><td>it is</td><td>it's</td></tr>
+                <tr><td>we</td><td>we are</td><td>we're</td></tr>
+                <tr><td>they</td><td>they are</td><td>they're</td></tr>
+              </tbody>
+            </table>
+            <div class="teacher-note">
+              <strong>Dicas:</strong> use contrações com frequência na fala e na escrita informal;
+              <em>you</em> serve para singular e plural; os dias da semana sempre começam com letra maiúscula;
+              em números de telefone, o <em>0</em> pode ser lido como <em>zero</em> ou <em>oh</em>.
+              Atenção a <em>13/30</em>, <em>14/40</em> e <em>15/50</em>, que mudam de acentuação.
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title mt-4">Atividades deste capítulo</div>
+        <div class="skills-overview">
+          <div class="skill-overview-item">
+            <strong>Reading</strong>
+            Folheto de boas-vindas e agenda semanal do clube.
+          </div>
+          <div class="skill-overview-item">
+            <strong>Writing</strong>
+            Contrações, dias embaralhados e mini-apresentação.
+          </div>
+          <div class="skill-overview-item">
+            <strong>Speaking</strong>
+            Cena na recepção e números de armário e telefone.
+          </div>
+          <div class="skill-overview-item">
+            <strong>Listening</strong>
+            Recados da recepção e pronúncia de dias e números.
+          </div>
+        </div>
+      </section>
+
+      <!-- Filtro por habilidade -->
+      <div class="filters-container">
         <div class="filter-row" role="toolbar" aria-label="Filtrar por habilidade">
           <span class="filter-title">Habilidade:</span>
-          <button type="button" class="filter-btn active" data-skill="all" onclick="filterSkill('all')">Todas</button>
-          <button type="button" class="filter-btn" data-skill="reading" onclick="filterSkill('reading')">Reading</button>
-          <button type="button" class="filter-btn" data-skill="listening" onclick="filterSkill('listening')">Listening</button>
-          <button type="button" class="filter-btn" data-skill="writing" onclick="filterSkill('writing')">Writing</button>
-          <button type="button" class="filter-btn" data-skill="speaking" onclick="filterSkill('speaking')">Speaking</button>
-          <button type="button" class="filter-btn" data-skill="grammar" onclick="filterSkill('grammar')">Grammar / Vocab</button>
+          <button type="button" class="filter-btn active" data-filter-skill="all">Todas</button>
+          <button type="button" class="filter-btn" data-filter-skill="reading">Reading</button>
+          <button type="button" class="filter-btn" data-filter-skill="writing">Writing</button>
+          <button type="button" class="filter-btn" data-filter-skill="speaking">Speaking</button>
+          <button type="button" class="filter-btn" data-filter-skill="listening">Listening</button>
         </div>
+        <div class="filter-info" id="filter-info" aria-live="polite"></div>
       </div>
 
-      <!-- Lista de Atividades da Unidade 1 -->
+      <!-- Lista de atividades do 1A -->
       <div class="activity-list" id="activity-list">
-        <!-- 1A -->
-        <article class="activity-card" data-unit="u1" data-lesson="1A" data-skill="grammar">
-          <div>
-            <div class="activity-tags">
-              <span class="tag tag-lesson">Assunto 1A</span>
-              <span class="tag tag-skill">Grammar / Vocab</span>
-              <span class="tag tag-mode">Homework</span>
-              <span class="tag tag-status-done">Status: Concluída (8/10 acertos)</span>
+
+        <!-- READING -->
+        <article class="activity-card" data-skill="reading" id="card-1A-1">
+          <div class="card-head">
+            <div>
+              <div class="activity-tags">
+                <span class="tag tag-lesson">Assunto 1A</span>
+                <span class="tag tag-skill">Reading</span>
+                <span class="tag tag-mode">Homework</span>
+                <span class="tag status-tag">Status: Pendente</span>
+              </div>
+              <div class="activity-title">1A.1 — Folheto de Boas-vindas do Sunrise Club</div>
+              <p class="activity-desc">Leia o folheto do clube sobre Tomás, Dora, Kenji e Priya e responda sobre nomes, pronomes e o verbo be.</p>
             </div>
-            <div class="activity-title">1A.1 — Verbo Be (+), Contrações, Dias e Números (0–20)</div>
-            <p class="activity-desc">Complete frases com contrações (I'm, he's, we're), dias da semana e sequências numéricas.</p>
+            <div class="activity-action">
+              <button type="button" class="btn-action btn-primary toggle-btn" aria-expanded="false">Abrir atividade</button>
+              <span class="single-attempt-note">Atenção: envio único</span>
+            </div>
           </div>
-          <div class="activity-action">
-            <a href="#" class="btn-action btn-secondary">Ver gabarito</a>
-            <span class="single-attempt-note">Envio único concluído</span>
+          <div class="activity-panel" data-activity="1A-1" data-mode="graded"><div class="ex"><div class="ex-title">Parte A — Leia o folheto</div><p class="ex-instr">Leia o texto abaixo com atenção. Se quiser, clique em "Ouvir" para escutar o folheto.</p>
+<div class="paper">
+  <div class="paper-title">SUNRISE CLUB — Welcome!</div>
+  <p>Hello! I'm Tomás. I'm the receptionist. I'm at the desk from Monday to Saturday.</p>
+  <p>This is Dora. She's the ceramics teacher. She's in the pottery room on Tuesday and Thursday.</p>
+  <p>This is Kenji. He's the swimming instructor. He's at the pool on Monday and Friday.</p>
+  <p>This is Priya. She's the chess organizer. She's in room 12 on Wednesday.</p>
+  <p>Dora and Priya are friends. They're very friendly. The club is open six days a week, but it's closed on Sunday.</p>
+  <p>And you? You're a new member. Welcome!</p>
+</div><button type="button" class="listen-btn" data-say="Hello! I'm Tomás. I'm the receptionist. I'm at the desk from Monday to Saturday. This is Dora. She's the ceramics teacher. She's in the pottery room on Tuesday and Thursday. This is Kenji. He's the swimming instructor. He's at the pool on Monday and Friday. This is Priya. She's the chess organizer. She's in room 12 on Wednesday. Dora and Priya are friends. They're very friendly. The club is open six days a week, but it's closed on Sunday. And you? You're a new member. Welcome!">▶ Ouvir</button><p class="tts-note" hidden>Seu navegador não tem leitura de voz. Peça ao professor para ler o áudio em aula.</p></div><div class="ex"><div class="ex-title">Parte B — True or False?</div><p class="ex-instr">Marque T (verdadeiro) ou F (falso) de acordo com o folheto.</p><ol class="ex-list"><li>Tomás is the receptionist. <span class="q rg" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="rg1" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="rg1" value="F"> F (falso)</label></span></li><li>Dora is the swimming instructor. <span class="q rg" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="rg2" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="rg2" value="F"> F (falso)</label></span></li><li>Kenji is at the pool on Friday. <span class="q rg" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="rg3" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="rg3" value="F"> F (falso)</label></span></li><li>Priya is in the pottery room on Wednesday. <span class="q rg" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="rg4" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="rg4" value="F"> F (falso)</label></span></li><li>The club is open on Sunday. <span class="q rg" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="rg5" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="rg5" value="F"> F (falso)</label></span></li><li>You're a new member. <span class="q rg" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="rg6" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="rg6" value="F"> F (falso)</label></span></li></ol></div><div class="ex"><div class="ex-title">Parte C — Pronomes sujeito</div><p class="ex-instr">Escolha o pronome que completa cada frase.</p><ol class="ex-list"><li>Dora is the ceramics teacher. <select class="q" data-type="select" data-ans="She" aria-label="resposta"><option value="">—</option><option value="I">I</option><option value="You">You</option><option value="He">He</option><option value="She">She</option><option value="It">It</option><option value="We">We</option><option value="They">They</option></select> is very kind.</li><li>Tomás is at the desk. <select class="q" data-type="select" data-ans="He" aria-label="resposta"><option value="">—</option><option value="I">I</option><option value="You">You</option><option value="He">He</option><option value="She">She</option><option value="It">It</option><option value="We">We</option><option value="They">They</option></select>'s the receptionist.</li><li>The pool is big. <select class="q" data-type="select" data-ans="It" aria-label="resposta"><option value="">—</option><option value="I">I</option><option value="You">You</option><option value="He">He</option><option value="She">She</option><option value="It">It</option><option value="We">We</option><option value="They">They</option></select>'s near the garden.</li><li>Dora and Priya are friends. <select class="q" data-type="select" data-ans="They" aria-label="resposta"><option value="">—</option><option value="I">I</option><option value="You">You</option><option value="He">He</option><option value="She">She</option><option value="It">It</option><option value="We">We</option><option value="They">They</option></select>'re happy.</li><li>Luna and I are new members. <select class="q" data-type="select" data-ans="We" aria-label="resposta"><option value="">—</option><option value="I">I</option><option value="You">You</option><option value="He">He</option><option value="She">She</option><option value="It">It</option><option value="We">We</option><option value="They">They</option></select>'re in the chess club.</li></ol></div><div class="panel-actions"><button type="button" class="btn-action btn-primary submit-act">Enviar respostas</button><span class="single-attempt-note">Envio único: depois de enviar, não é possível alterar.</span></div><div class="result-box" hidden></div></div>
+        </article>
+
+        <article class="activity-card" data-skill="reading" id="card-1A-2">
+          <div class="card-head">
+            <div>
+              <div class="activity-tags">
+                <span class="tag tag-lesson">Assunto 1A</span>
+                <span class="tag tag-skill">Reading</span>
+                <span class="tag tag-mode">Homework</span>
+                <span class="tag status-tag">Status: Pendente</span>
+              </div>
+              <div class="activity-title">1A.2 — Agenda da Semana e Armários 0–20</div>
+              <p class="activity-desc">Leia a agenda semanal do clube e responda: em que dia é cada aula? Depois, continue as sequências numéricas dos armários.</p>
+            </div>
+            <div class="activity-action">
+              <button type="button" class="btn-action btn-primary toggle-btn" aria-expanded="false">Abrir atividade</button>
+              <span class="single-attempt-note">Atenção: envio único</span>
+            </div>
+          </div>
+          <div class="activity-panel" data-activity="1A-2" data-mode="graded"><div class="ex"><div class="ex-title">Parte A — Agenda semanal</div><p class="ex-instr">Leia a agenda do clube e escolha o dia correto.</p>
+<table class="contractions agenda">
+  <thead><tr><th>Day</th><th>Activity</th><th>Who</th><th>Place</th></tr></thead>
+  <tbody>
+    <tr><td>Monday</td><td>Swimming</td><td>Kenji</td><td>Pool</td></tr>
+    <tr><td>Tuesday</td><td>Ceramics</td><td>Dora</td><td>Pottery room</td></tr>
+    <tr><td>Wednesday</td><td>Chess</td><td>Priya</td><td>Room 12</td></tr>
+    <tr><td>Thursday</td><td>Ceramics</td><td>Dora</td><td>Pottery room</td></tr>
+    <tr><td>Friday</td><td>Swimming</td><td>Kenji</td><td>Pool</td></tr>
+    <tr><td>Saturday</td><td>Club Day</td><td>Tomás</td><td>Garden</td></tr>
+    <tr><td>Sunday</td><td colspan="3">Closed</td></tr>
+  </tbody>
+</table><ol class="ex-list"><li>Swimming is on Monday and <select class="q" data-type="select" data-ans="Friday" aria-label="resposta"><option value="">—</option><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option></select>.</li><li>Chess is on <select class="q" data-type="select" data-ans="Wednesday" aria-label="resposta"><option value="">—</option><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option></select>.</li><li>The club is closed on <select class="q" data-type="select" data-ans="Sunday" aria-label="resposta"><option value="">—</option><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option></select>.</li><li>Dora is in the pottery room on Tuesday and <select class="q" data-type="select" data-ans="Thursday" aria-label="resposta"><option value="">—</option><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option></select>.</li><li>Tomás is in the garden on <select class="q" data-type="select" data-ans="Saturday" aria-label="resposta"><option value="">—</option><option value="Monday">Monday</option><option value="Tuesday">Tuesday</option><option value="Wednesday">Wednesday</option><option value="Thursday">Thursday</option><option value="Friday">Friday</option><option value="Saturday">Saturday</option><option value="Sunday">Sunday</option></select>.</li></ol></div><div class="ex"><div class="ex-title">Parte B — Números dos armários (0–20)</div><p class="ex-instr">Continue as sequências. Escreva os números <strong>por extenso</strong>, em inglês.</p><ol class="ex-list"><li>three, six, nine, <input type="text" class="q w-70" data-type="text" data-ans="twelve" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta">, <input type="text" class="q w-70" data-type="text" data-ans="fifteen" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta">, <input type="text" class="q w-70" data-type="text" data-ans="eighteen" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li><li>twenty, eighteen, sixteen, <input type="text" class="q w-70" data-type="text" data-ans="fourteen" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta">, <input type="text" class="q w-70" data-type="text" data-ans="twelve" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta">, <input type="text" class="q w-70" data-type="text" data-ans="ten" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li><li>eleven, twelve, thirteen, <input type="text" class="q w-70" data-type="text" data-ans="fourteen" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta">, <input type="text" class="q w-70" data-type="text" data-ans="fifteen" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta">, <input type="text" class="q w-70" data-type="text" data-ans="sixteen" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li><li>zero, five, ten, <input type="text" class="q w-70" data-type="text" data-ans="fifteen" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta">, <input type="text" class="q w-70" data-type="text" data-ans="twenty" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li></ol></div><div class="panel-actions"><button type="button" class="btn-action btn-primary submit-act">Enviar respostas</button><span class="single-attempt-note">Envio único: depois de enviar, não é possível alterar.</span></div><div class="result-box" hidden></div></div>
+        </article>
+
+        <!-- WRITING -->
+        <article class="activity-card" data-skill="writing" id="card-1A-3">
+          <div class="card-head">
+            <div>
+              <div class="activity-tags">
+                <span class="tag tag-lesson">Assunto 1A</span>
+                <span class="tag tag-skill">Writing</span>
+                <span class="tag tag-mode">Homework</span>
+                <span class="tag status-tag">Status: Pendente</span>
+              </div>
+              <div class="activity-title">1A.3 — Quem é quem no clube? Formas plenas e contrações</div>
+              <p class="activity-desc">Escreva as contrações (I'm, he's, we're, they're) e use-as para falar sobre os membros do clube.</p>
+            </div>
+            <div class="activity-action">
+              <button type="button" class="btn-action btn-primary toggle-btn" aria-expanded="false">Abrir atividade</button>
+              <span class="single-attempt-note">Atenção: envio único</span>
+            </div>
+          </div>
+          <div class="activity-panel" data-activity="1A-3" data-mode="graded"><div class="ex"><div class="ex-title">Parte A — Formas plenas e contrações</div><p class="ex-instr">Escreva a contração de cada forma plena.</p><table class="contractions"><thead><tr><th>Pronome</th><th>Forma plena</th><th>Contração</th></tr></thead><tbody><tr><td>I</td><td>I am</td><td><input type="text" class="q w-90" data-type="text" data-ans="I'm" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></td></tr><tr><td>you</td><td>you are</td><td><input type="text" class="q w-90" data-type="text" data-ans="you're" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></td></tr><tr><td>he</td><td>he is</td><td><input type="text" class="q w-90" data-type="text" data-ans="he's" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></td></tr><tr><td>she</td><td>she is</td><td><input type="text" class="q w-90" data-type="text" data-ans="she's" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></td></tr><tr><td>it</td><td>it is</td><td><input type="text" class="q w-90" data-type="text" data-ans="it's" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></td></tr><tr><td>we</td><td>we are</td><td><input type="text" class="q w-90" data-type="text" data-ans="we're" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></td></tr><tr><td>they</td><td>they are</td><td><input type="text" class="q w-90" data-type="text" data-ans="they're" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></td></tr></tbody></table></div><div class="ex"><div class="ex-title">Parte B — Quem é quem no clube?</div><p class="ex-instr">Complete cada frase com <strong>uma contração</strong> do verbo <em>be</em>. O sujeito aparece entre parênteses.</p><ol class="ex-list"><li>(Tomás) <input type="text" class="q w-80" data-type="text" data-ans="He's" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"> at the desk.</li><li>(Dora and Kenji) <input type="text" class="q w-80" data-type="text" data-ans="They're" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"> friendly.</li><li>(me) <input type="text" class="q w-80" data-type="text" data-ans="I'm" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"> a new member.</li><li>(the pool) <input type="text" class="q w-80" data-type="text" data-ans="It's" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"> big.</li><li>(Priya and I) <input type="text" class="q w-80" data-type="text" data-ans="We're" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"> in room 12.</li><li>(Dora) <input type="text" class="q w-80" data-type="text" data-ans="She's" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"> the ceramics teacher.</li><li>(you) <input type="text" class="q w-80" data-type="text" data-ans="You're" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"> early today.</li></ol></div><div class="panel-actions"><button type="button" class="btn-action btn-primary submit-act">Enviar respostas</button><span class="single-attempt-note">Envio único: depois de enviar, não é possível alterar.</span></div><div class="result-box" hidden></div></div>
+        </article>
+
+        <article class="activity-card" data-skill="writing" id="card-1A-4">
+          <div class="card-head">
+            <div>
+              <div class="activity-tags">
+                <span class="tag tag-lesson">Assunto 1A</span>
+                <span class="tag tag-skill">Writing</span>
+                <span class="tag tag-mode">Homework</span>
+                <span class="tag status-tag">Status: Pendente</span>
+              </div>
+              <div class="activity-title">1A.4 — Dias da semana embaralhados</div>
+              <p class="activity-desc">Desembaralhe as letras, escreva os dias das aulas do clube e use letras maiúsculas corretamente.</p>
+            </div>
+            <div class="activity-action">
+              <button type="button" class="btn-action btn-primary toggle-btn" aria-expanded="false">Abrir atividade</button>
+              <span class="single-attempt-note">Atenção: envio único</span>
+            </div>
+          </div>
+          <div class="activity-panel" data-activity="1A-4" data-mode="graded"><div class="ex"><div class="ex-title">Parte A — Dias embaralhados</div><p class="ex-instr">Coloque as letras em ordem para formar os dias da semana. <strong>Comece com letra maiúscula.</strong></p><ol class="ex-list"><li>YAFRDI &rarr; <input type="text" class="q w-130" data-type="text" data-ans="Friday" data-cs="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li><li>YNDAMO &rarr; <input type="text" class="q w-130" data-type="text" data-ans="Monday" data-cs="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li><li>DYNEWSAED &rarr; <input type="text" class="q w-130" data-type="text" data-ans="Wednesday" data-cs="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li><li>DASUTRAY &rarr; <input type="text" class="q w-130" data-type="text" data-ans="Saturday" data-cs="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li><li>SDAYUET &rarr; <input type="text" class="q w-130" data-type="text" data-ans="Tuesday" data-cs="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li><li>YDUNSA &rarr; <input type="text" class="q w-130" data-type="text" data-ans="Sunday" data-cs="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li><li>YSDHTRUA &rarr; <input type="text" class="q w-130" data-type="text" data-ans="Thursday" data-cs="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li></ol></div><div class="ex"><div class="ex-title">Parte B — Letras maiúsculas</div><p class="ex-instr">Reescreva as frases com letras maiúsculas onde necessário.</p><ol class="ex-list"><li>chess is on wednesday.<br><input type="text" class="q w-330" data-type="text" data-ans="Chess is on Wednesday." data-cs="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li><li>the club is closed on sunday.<br><input type="text" class="q w-330" data-type="text" data-ans="The club is closed on Sunday." data-cs="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li><li>dora is in the pottery room on tuesday and thursday.<br><input type="text" class="q w-430" data-type="text" data-ans="Dora is in the pottery room on Tuesday and Thursday." data-cs="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li></ol></div><div class="panel-actions"><button type="button" class="btn-action btn-primary submit-act">Enviar respostas</button><span class="single-attempt-note">Envio único: depois de enviar, não é possível alterar.</span></div><div class="result-box" hidden></div></div>
+        </article>
+
+        <article class="activity-card" data-skill="writing" id="card-1A-5">
+          <div class="card-head">
+            <div>
+              <div class="activity-tags">
+                <span class="tag tag-lesson">Assunto 1A</span>
+                <span class="tag tag-skill">Writing</span>
+                <span class="tag tag-mode">Homework</span>
+                <span class="tag status-tag">Status: Pendente</span>
+              </div>
+              <div class="activity-title">1A.5 — Mini-apresentação: Novo Membro do Clube</div>
+              <p class="activity-desc">Escreva de 3 a 4 frases curtas em inglês se apresentando para a recepção do Sunrise Club (correção do professor).</p>
+            </div>
+            <div class="activity-action">
+              <button type="button" class="btn-action btn-primary toggle-btn" aria-expanded="false">Abrir atividade</button>
+              <span class="single-attempt-note">Envio único • Correção do professor</span>
+            </div>
+          </div>
+          <div class="activity-panel" data-activity="1A-5" data-mode="open">
+            <div class="ex">
+              <div class="ex-title">Produção escrita — Apresente-se ao Sunrise Club</div>
+              <p class="ex-instr">
+                Escreva de <strong>3 a 4 frases curtas em inglês</strong> como novo membro do clube. Inclua:
+                uma saudação (<em>Hello / Hi</em>), seu nome com contração (<em>I'm...</em>), um dia da semana
+                (com letra maiúscula) e um número de armário (0–20) ou telefone (pode ser fictício).
+              </p>
+              <div class="paper">
+                <div class="paper-title">Modelo de apoio</div>
+                <p>Hi! I'm Lucas. I'm a new member at the Sunrise Club. I'm in the swimming class on Monday. My locker is number 12. See you on Monday!</p>
+              </div>
+              <textarea class="q open-text" data-type="textarea" rows="5" placeholder="Escreva suas 3 a 4 frases em inglês aqui..." aria-label="Mini-apresentação em inglês"></textarea>
+              <div class="teacher-note">
+                <strong>Antes de enviar, confira:</strong> usou contrações do verbo <em>be</em> (<em>I'm</em>, <em>It's</em>)?
+                Colocou letra maiúscula no início das frases e no dia da semana? Incluiu um número?
+              </div>
+            </div>
+            <div class="panel-actions">
+              <button type="button" class="btn-action btn-primary submit-act">Enviar para correção</button>
+              <span class="single-attempt-note">Envio único: depois de enviar, seu professor fará a correção e os comentários.</span>
+            </div>
+            <div class="result-box" hidden></div>
           </div>
         </article>
 
-        <article class="activity-card" data-unit="u1" data-lesson="1A" data-skill="speaking">
-          <div>
-            <div class="activity-tags">
-              <span class="tag tag-lesson">Assunto 1A</span>
-              <span class="tag tag-skill">Speaking</span>
-              <span class="tag tag-mode">Em aula</span>
-              <span class="tag tag-status-done">Status: Concluída em aula</span>
+        <!-- SPEAKING -->
+        <article class="activity-card" data-skill="speaking" id="card-1A-6">
+          <div class="card-head">
+            <div>
+              <div class="activity-tags">
+                <span class="tag tag-lesson">Assunto 1A</span>
+                <span class="tag tag-skill">Speaking</span>
+                <span class="tag tag-mode">Em aula</span>
+                <span class="tag status-tag">Status: Pendente</span>
+              </div>
+              <div class="activity-title">1A.6 — Cartões de Cena: Na Recepção do Clube</div>
+              <p class="activity-desc">Role-play com o professor: você é o novo membro e ele é o Tomás. Pratique saudações, nome e apresentação de outras pessoas.</p>
             </div>
-            <div class="activity-title">1A.2 — Cartões de Cena: Primeiras Apresentações</div>
-            <p class="activity-desc">Roteiro de conversa ao vivo com o professor para praticar saudações, nomes e telefones.</p>
-            <div class="teacher-note">
-              <strong>Observação do professor:</strong> Ótima fluidez nas saudações e números até 20.
+            <div class="activity-action">
+              <button type="button" class="btn-action btn-primary toggle-btn" aria-expanded="false">Abrir atividade</button>
+              <span class="single-attempt-note">Prática mediada</span>
             </div>
           </div>
-          <div class="activity-action">
-            <a href="#" class="btn-action btn-secondary">Abrir cartão</a>
-            <span class="single-attempt-note">Prática mediada</span>
-          </div>
+          <div class="activity-panel" data-activity="1A-6" data-mode="practice"><div class="ex"><div class="ex-title">1. Role-play na recepção</div><p class="ex-instr">Pratique em voz alta com o professor: ele é o Tomás (e a Dora), você é o novo membro. Troque de papéis depois.</p><div class="paper"><p><strong>Tomás:</strong> Good morning! I'm Tomás. What's your name?</p><p><strong>You:</strong> Hi, I'm ______.</p><p><strong>Tomás:</strong> Sorry?</p><p><strong>You:</strong> (Say your name again, slowly.)</p><p><strong>Tomás:</strong> Nice to meet you. This is Dora. She's the ceramics teacher.</p><p><strong>You:</strong> Nice to meet you, Dora.</p><p><strong>Dora:</strong> Welcome to the club! How are you?</p><p><strong>You:</strong> I'm very well, thank you. And you?</p><p><strong>Dora:</strong> Fine, thanks. See you on Tuesday!</p><p><strong>You:</strong> Bye!</p></div><button type="button" class="listen-btn" data-say="Tomás: Good morning! I'm Tomás. What's your name? You: Hi, I'm Ana. Tomás: Sorry? You: Ana. A, N, A. Tomás: Nice to meet you. This is Dora. She's the ceramics teacher. You: Nice to meet you, Dora. Dora: Welcome to the club! How are you? You: I'm very well, thank you. And you? Dora: Fine, thanks. See you on Tuesday! You: Bye!">▶ Ouvir um exemplo</button><p class="tts-note" hidden>Seu navegador não tem leitura de voz. Peça ao professor para ler o áudio em aula.</p></div><div class="ex"><div class="ex-title">2. Apresente os membros</div><p class="ex-instr">Use os cartões abaixo e apresente cada pessoa. Modelo: <em>This is Luna. She's in the swimming class. She's there on Monday.</em></p>
+<table class="contractions">
+  <thead><tr><th>Member</th><th>Class</th><th>Day</th></tr></thead>
+  <tbody>
+    <tr><td>Luna</td><td>Swimming</td><td>Monday</td></tr>
+    <tr><td>Otto</td><td>Chess</td><td>Wednesday</td></tr>
+    <tr><td>Nina</td><td>Ceramics</td><td>Thursday</td></tr>
+    <tr><td>Rafa</td><td>Club Day</td><td>Saturday</td></tr>
+  </tbody>
+</table></div><div class="ex"><div class="ex-title">3. Autoavaliação</div><p class="ex-instr">Marque o que você conseguiu fazer.</p><div class="chk-list"><label class="chk"><input type="checkbox"> Disse meu nome com <em>I'm</em>.</label><label class="chk"><input type="checkbox"> Usei <em>Sorry?</em> quando não entendi.</label><label class="chk"><input type="checkbox"> Apresentei alguém com <em>He's</em> ou <em>She's</em>.</label><label class="chk"><input type="checkbox"> Usei pelo menos três contrações.</label><label class="chk"><input type="checkbox"> Me despedi dizendo um dia da semana (<em>See you on ...</em>).</label></div></div><div class="panel-actions"><button type="button" class="btn-action btn-primary submit-act">Marcar como praticado</button><span class="single-attempt-note">Autoavaliação: o professor confirma na próxima aula.</span></div><div class="result-box" hidden></div></div>
         </article>
 
-        <!-- 1B -->
-        <article class="activity-card" data-unit="u1" data-lesson="1B" data-skill="reading">
-          <div>
-            <div class="activity-tags">
-              <span class="tag tag-lesson">Assunto 1B</span>
-              <span class="tag tag-skill">Reading</span>
-              <span class="tag tag-mode">Homework</span>
-              <span class="tag tag-status-done">Status: Corrigida (4/4 acertos)</span>
+        <article class="activity-card" data-skill="speaking" id="card-1A-7">
+          <div class="card-head">
+            <div>
+              <div class="activity-tags">
+                <span class="tag tag-lesson">Assunto 1A</span>
+                <span class="tag tag-skill">Speaking</span>
+                <span class="tag tag-mode">Em aula</span>
+                <span class="tag status-tag">Status: Pendente</span>
+              </div>
+              <div class="activity-title">1A.7 — Armário e Telefone em Voz Alta</div>
+              <p class="activity-desc">Diga números de 0 a 20 e telefones em voz alta, lendo o 0 como zero ou oh. Treine também 13/30 e 14/40.</p>
             </div>
-            <div class="activity-title">1B.1 — Perfis Internacionais: Países e Nacionalidades</div>
-            <p class="activity-desc">Leia 3 perfis curtos e responda às perguntas de compreensão e contexto.</p>
-            <div class="teacher-note">
-              <strong>Comentário do professor:</strong> Leitura precisa! Atenção apenas à escrita de "Brazilian" com maiúscula.
+            <div class="activity-action">
+              <button type="button" class="btn-action btn-primary toggle-btn" aria-expanded="false">Abrir atividade</button>
+              <span class="single-attempt-note">Prática mediada</span>
             </div>
           </div>
-          <div class="activity-action">
-            <a href="#" class="btn-action btn-secondary">Ver resposta</a>
-            <span class="single-attempt-note">Envio único concluído</span>
-          </div>
+          <div class="activity-panel" data-activity="1A-7" data-mode="practice"><div class="ex"><div class="ex-title">1. Pares que confundem (13 / 30, 14 / 40...)</div><p class="ex-instr">Clique em ▶, repita e perceba onde fica a força: <em>thir<strong>TEEN</strong></em> (13) e <em><strong>THIR</strong>ty</em> (30).</p><div class="num-grid"><div class="num-card"><div class="num-big">7</div><button type="button" class="listen-btn" data-say="seven">▶</button></div><div class="num-card"><div class="num-big">12</div><button type="button" class="listen-btn" data-say="twelve">▶</button></div><div class="num-card"><div class="num-big">13</div><button type="button" class="listen-btn" data-say="thirteen">▶</button></div><div class="num-card"><div class="num-big">30</div><button type="button" class="listen-btn" data-say="thirty">▶</button></div><div class="num-card"><div class="num-big">14</div><button type="button" class="listen-btn" data-say="fourteen">▶</button></div><div class="num-card"><div class="num-big">40</div><button type="button" class="listen-btn" data-say="forty">▶</button></div><div class="num-card"><div class="num-big">15</div><button type="button" class="listen-btn" data-say="fifteen">▶</button></div><div class="num-card"><div class="num-big">50</div><button type="button" class="listen-btn" data-say="fifty">▶</button></div><div class="num-card"><div class="num-big">17</div><button type="button" class="listen-btn" data-say="seventeen">▶</button></div><div class="num-card"><div class="num-big">70</div><button type="button" class="listen-btn" data-say="seventy">▶</button></div><div class="num-card"><div class="num-big">19</div><button type="button" class="listen-btn" data-say="nineteen">▶</button></div><div class="num-card"><div class="num-big">90</div><button type="button" class="listen-btn" data-say="ninety">▶</button></div></div><p class="tts-note" hidden>Seu navegador não tem leitura de voz. Peça ao professor para ler o áudio em aula.</p></div><div class="ex"><div class="ex-title">2. Telefones do clube</div><p class="ex-instr">Leia cada número em voz alta, dígito por dígito. O <strong>0</strong> pode ser dito <em>oh</em> ou <em>zero</em>.</p><table class="contractions"><thead><tr><th>Place</th><th>Phone</th><th>Ouvir</th></tr></thead><tbody><tr><td>Club reception</td><td>503-555-0142</td><td><button type="button" class="listen-btn" data-say="five, oh, three, five, five, five, oh, one, four, two">▶ Ouvir</button></td></tr><tr><td>Swimming pool</td><td>619-555-0119</td><td><button type="button" class="listen-btn" data-say="six, one, nine, five, five, five, oh, one, one, nine">▶ Ouvir</button></td></tr><tr><td>Pottery room</td><td>720-555-0108</td><td><button type="button" class="listen-btn" data-say="seven, two, oh, five, five, five, oh, one, oh, eight">▶ Ouvir</button></td></tr></tbody></table></div><div class="ex"><div class="ex-title">3. Ditado em pares</div><p class="ex-instr">Escolha 10 números entre 0 e 20, diga-os ao professor e peça que ele escreva. Depois troquem de papel e confiram juntos.</p></div><div class="ex"><div class="ex-title">4. Autoavaliação</div><p class="ex-instr">Marque o que você conseguiu fazer.</p><div class="chk-list"><label class="chk"><input type="checkbox"> Li os números de 0 a 20 sem olhar a tradução.</label><label class="chk"><input type="checkbox"> Diferenciei 13 de 30 e 14 de 40.</label><label class="chk"><input type="checkbox"> Li os três telefones dígito por dígito.</label><label class="chk"><input type="checkbox"> Disse o 0 como <em>oh</em> pelo menos uma vez.</label></div></div><div class="panel-actions"><button type="button" class="btn-action btn-primary submit-act">Marcar como praticado</button><span class="single-attempt-note">Autoavaliação: o professor confirma na próxima aula.</span></div><div class="result-box" hidden></div></div>
         </article>
 
-        <article class="activity-card" data-unit="u1" data-lesson="1B" data-skill="listening">
-          <div>
-            <div class="activity-tags">
-              <span class="tag tag-lesson">Assunto 1B</span>
-              <span class="tag tag-skill">Listening</span>
-              <span class="tag tag-mode">Homework</span>
-              <span class="tag status-pending-tag">Status: Pendente</span>
+        <!-- LISTENING -->
+        <article class="activity-card" data-skill="listening" id="card-1A-8">
+          <div class="card-head">
+            <div>
+              <div class="activity-tags">
+                <span class="tag tag-lesson">Assunto 1A</span>
+                <span class="tag tag-skill">Listening</span>
+                <span class="tag tag-mode">Homework</span>
+                <span class="tag status-tag">Status: Pendente</span>
+              </div>
+              <div class="activity-title">1A.8 — Recados na Secretária Eletrônica</div>
+              <p class="activity-desc">Ouça 4 recados curtos deixados por membros do clube e identifique o dia, o número do armário e o telefone.</p>
             </div>
-            <div class="activity-title">1B.2 — Contrastes de Números (13/30, 14/40) e Origens</div>
-            <p class="activity-desc">Ouça os 4 áudios curtos e identifique o país e o número exato entre 21 e 100.</p>
+            <div class="activity-action">
+              <button type="button" class="btn-action btn-primary toggle-btn" aria-expanded="false">Abrir atividade</button>
+              <span class="single-attempt-note">Atenção: envio único</span>
+            </div>
           </div>
-          <div class="activity-action">
-            <a href="#" class="btn-action btn-primary">Abrir atividade</a>
-            <span class="single-attempt-note">Atenção: envio único</span>
-          </div>
+          <div class="activity-panel" data-activity="1A-8" data-mode="graded"><div class="ex"><div class="ex-title">Recados na secretária eletrônica</div><p class="ex-instr">Ouça cada recado (você pode ouvir quantas vezes quiser) e escolha a resposta correta. A transcrição aparece depois do envio.</p><p class="tts-note" hidden>Seu navegador não tem leitura de voz. Peça ao professor para ler o áudio em aula.</p><div class="msg"><div class="msg-title">Recado 1 &nbsp; <button type="button" class="listen-btn" data-say="Hello, Tomás. This is Luna. I'm a new member. I'm in the ceramics class on Thursday. My phone number is four, one, five, five, five, five, oh, one, three, eight. Bye!">▶ Ouvir recado</button></div><ol class="ex-list"><li>Luna is in the ceramics class on… <span class="q rg" data-type="radio" data-ans="b" data-show="Thursday"><label class="opt"><input type="radio" name="rg7" value="a"> Tuesday</label><label class="opt"><input type="radio" name="rg7" value="b"> Thursday</label><label class="opt"><input type="radio" name="rg7" value="c"> Saturday</label></span></li><li>Luna's phone number is… <span class="q rg" data-type="radio" data-ans="a" data-show="415-555-0138"><label class="opt"><input type="radio" name="rg8" value="a"> 415-555-0138</label><label class="opt"><input type="radio" name="rg8" value="b"> 415-555-0183</label><label class="opt"><input type="radio" name="rg8" value="c"> 415-555-1038</label></span></li></ol></div><div class="msg"><div class="msg-title">Recado 2 &nbsp; <button type="button" class="listen-btn" data-say="Hi, this is Otto. Kenji and I are at the pool on Friday. We're ready! My locker is number thirteen. See you!">▶ Ouvir recado</button></div><ol class="ex-list"><li>Otto is at the pool on… <span class="q rg" data-type="radio" data-ans="b" data-show="Friday"><label class="opt"><input type="radio" name="rg9" value="a"> Monday</label><label class="opt"><input type="radio" name="rg9" value="b"> Friday</label><label class="opt"><input type="radio" name="rg9" value="c"> Sunday</label></span></li><li>Otto's locker is number… <span class="q rg" data-type="radio" data-ans="a" data-show="13"><label class="opt"><input type="radio" name="rg10" value="a"> 13</label><label class="opt"><input type="radio" name="rg10" value="b"> 30</label><label class="opt"><input type="radio" name="rg10" value="c"> 3</label></span></li></ol></div><div class="msg"><div class="msg-title">Recado 3 &nbsp; <button type="button" class="listen-btn" data-say="Good morning, Tomás. I'm Nina. Priya and I are in room twelve on Wednesday. We're in the chess club! My locker is number fifteen.">▶ Ouvir recado</button></div><ol class="ex-list"><li>Nina is in room… <span class="q rg" data-type="radio" data-ans="b" data-show="12"><label class="opt"><input type="radio" name="rg11" value="a"> 2</label><label class="opt"><input type="radio" name="rg11" value="b"> 12</label><label class="opt"><input type="radio" name="rg11" value="c"> 20</label></span></li><li>Nina's locker is number… <span class="q rg" data-type="radio" data-ans="a" data-show="15"><label class="opt"><input type="radio" name="rg12" value="a"> 15</label><label class="opt"><input type="radio" name="rg12" value="b"> 50</label><label class="opt"><input type="radio" name="rg12" value="c"> 5</label></span></li></ol></div><div class="msg"><div class="msg-title">Recado 4 &nbsp; <button type="button" class="listen-btn" data-say="Hi, Tomás. It's Rafa. The club is closed on Sunday, so I'm in the garden on Saturday. My locker is number fourteen.">▶ Ouvir recado</button></div><ol class="ex-list"><li>Rafa is at the club on… <span class="q rg" data-type="radio" data-ans="a" data-show="Saturday"><label class="opt"><input type="radio" name="rg13" value="a"> Saturday</label><label class="opt"><input type="radio" name="rg13" value="b"> Sunday</label><label class="opt"><input type="radio" name="rg13" value="c"> Monday</label></span></li><li>Rafa's locker is number… <span class="q rg" data-type="radio" data-ans="a" data-show="14"><label class="opt"><input type="radio" name="rg14" value="a"> 14</label><label class="opt"><input type="radio" name="rg14" value="b"> 40</label><label class="opt"><input type="radio" name="rg14" value="c"> 4</label></span></li></ol></div></div><div class="panel-actions"><button type="button" class="btn-action btn-primary submit-act">Enviar respostas</button><span class="single-attempt-note">Envio único: depois de enviar, não é possível alterar.</span></div><div class="result-box" hidden></div><div class="after-submit" hidden><div class="ex"><div class="ex-title">Transcrições</div><div class="paper"><p><strong>Recado 1:</strong> Hello, Tomás. This is Luna. I'm a new member. I'm in the ceramics class on Thursday. My phone number is 415-555-0138. Bye!</p><p><strong>Recado 2:</strong> Hi, this is Otto. Kenji and I are at the pool on Friday. We're ready! My locker is number thirteen. See you!</p><p><strong>Recado 3:</strong> Good morning, Tomás. I'm Nina. Priya and I are in room twelve on Wednesday. We're in the chess club! My locker is number fifteen.</p><p><strong>Recado 4:</strong> Hi, Tomás. It's Rafa. The club is closed on Sunday, so I'm in the garden on Saturday. My locker is number fourteen.</p></div></div></div></div>
         </article>
 
-        <!-- 1C -->
-        <article class="activity-card" data-unit="u1" data-lesson="1C" data-skill="grammar">
-          <div>
-            <div class="activity-tags">
-              <span class="tag tag-lesson">Assunto 1C</span>
-              <span class="tag tag-skill">Grammar / Vocab</span>
-              <span class="tag tag-mode">Homework</span>
-              <span class="tag tag-status-done">Status: Aguardando correção</span>
+        <article class="activity-card" data-skill="listening" id="card-1A-9">
+          <div class="card-head">
+            <div>
+              <div class="activity-tags">
+                <span class="tag tag-lesson">Assunto 1A</span>
+                <span class="tag tag-skill">Listening</span>
+                <span class="tag tag-mode">Homework</span>
+                <span class="tag status-tag">Status: Pendente</span>
+              </div>
+              <div class="activity-title">1A.9 — Pronúncia: Vogais e Sílaba Tônica</div>
+              <p class="activity-desc">Ouça palavras do vocabulário do clube, identifique os sons vocálicos e marque a sílaba tônica.</p>
             </div>
-            <div class="activity-title">1C.1 — Adjetivos Possessivos (my, your, his, her) e Comandos</div>
-            <p class="activity-desc">Associe instruções de sala de aula e complete perguntas de dados pessoais.</p>
-          </div>
-          <div class="activity-action">
-            <a href="#" class="btn-action btn-secondary">Ver envio</a>
-            <span class="single-attempt-note">Enviada em 19/11</span>
-          </div>
-        </article>
-
-        <article class="activity-card" data-unit="u1" data-lesson="1C" data-skill="writing">
-          <div>
-            <div class="activity-tags">
-              <span class="tag tag-lesson">Assunto 1C</span>
-              <span class="tag tag-skill">Writing</span>
-              <span class="tag tag-mode">Homework</span>
-              <span class="tag status-pending-tag">Status: Pendente</span>
+            <div class="activity-action">
+              <button type="button" class="btn-action btn-primary toggle-btn" aria-expanded="false">Abrir atividade</button>
+              <span class="single-attempt-note">Atenção: envio único</span>
             </div>
-            <div class="activity-title">1C.2 — Ficha de Cadastro e Mini-Apresentação</div>
-            <p class="activity-desc">Preencha os dados básicos (soletração, país, contato) e escreva 3 frases sobre você.</p>
           </div>
-          <div class="activity-action">
-            <a href="#" class="btn-action btn-primary">Abrir atividade</a>
-            <span class="single-attempt-note">Atenção: envio único</span>
-          </div>
-        </article>
-
-        <!-- UNIDADE 2 -->
-        <article class="activity-card hidden" data-unit="u2" data-lesson="2A" data-skill="grammar">
-          <div>
-            <div class="activity-tags">
-              <span class="tag tag-lesson">Assunto 2A</span>
-              <span class="tag tag-skill">Grammar / Vocab</span>
-              <span class="tag tag-mode">Homework</span>
-              <span class="tag">Status: Pendente</span>
-            </div>
-            <div class="activity-title">2A.1 — Objetos do Dia a Dia, Plurais e This / That / These / Those</div>
-            <p class="activity-desc">Identifique objetos próximos e distantes usando artigos e demonstrativos.</p>
-          </div>
-          <div class="activity-action">
-            <a href="#" class="btn-action btn-primary">Abrir atividade</a>
-            <span class="single-attempt-note">Atenção: envio único</span>
-          </div>
+          <div class="activity-panel" data-activity="1A-9" data-mode="graded"><div class="ex"><div class="ex-title">Parte A — Sons das vogais</div><p class="ex-instr">Ouça cada palavra do clube e escolha o som da vogal da sílaba forte da palavra (as palavras de exemplo estão entre parênteses).</p><p class="tts-note" hidden>Seu navegador não tem leitura de voz. Peça ao professor para ler o áudio em aula.</p><div class="word-grid"><div class="word-row"><span class="word">swim</span> <button type="button" class="listen-btn" data-say="swim">▶</button> <select class="q" data-type="select" data-ans="i1" data-show="/ɪ/ (in)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div><div class="word-row"><span class="word">three</span> <button type="button" class="listen-btn" data-say="three">▶</button> <select class="q" data-type="select" data-ans="i2" data-show="/i/ (me)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div><div class="word-row"><span class="word">class</span> <button type="button" class="listen-btn" data-say="class">▶</button> <select class="q" data-type="select" data-ans="ae" data-show="/æ/ (cat)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div><div class="word-row"><span class="word">ten</span> <button type="button" class="listen-btn" data-say="ten">▶</button> <select class="q" data-type="select" data-ans="e" data-show="/ɛ/ (bed)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div><div class="word-row"><span class="word">clay</span> <button type="button" class="listen-btn" data-say="clay">▶</button> <select class="q" data-type="select" data-ans="ei" data-show="/eɪ/ (cake)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div><div class="word-row"><span class="word">nine</span> <button type="button" class="listen-btn" data-say="nine">▶</button> <select class="q" data-type="select" data-ans="ai" data-show="/aɪ/ (like)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div><div class="word-row"><span class="word">six</span> <button type="button" class="listen-btn" data-say="six">▶</button> <select class="q" data-type="select" data-ans="i1" data-show="/ɪ/ (in)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div><div class="word-row"><span class="word">week</span> <button type="button" class="listen-btn" data-say="week">▶</button> <select class="q" data-type="select" data-ans="i2" data-show="/i/ (me)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div><div class="word-row"><span class="word">Saturday</span> <button type="button" class="listen-btn" data-say="Saturday">▶</button> <select class="q" data-type="select" data-ans="ae" data-show="/æ/ (cat)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div><div class="word-row"><span class="word">chess</span> <button type="button" class="listen-btn" data-say="chess">▶</button> <select class="q" data-type="select" data-ans="e" data-show="/ɛ/ (bed)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div><div class="word-row"><span class="word">name</span> <button type="button" class="listen-btn" data-say="name">▶</button> <select class="q" data-type="select" data-ans="ei" data-show="/eɪ/ (cake)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div><div class="word-row"><span class="word">Friday</span> <button type="button" class="listen-btn" data-say="Friday">▶</button> <select class="q" data-type="select" data-ans="ai" data-show="/aɪ/ (like)" aria-label="resposta"><option value="">—</option><option value="i1">/ɪ/ (in)</option><option value="i2">/i/ (me)</option><option value="ae">/æ/ (cat)</option><option value="e">/ɛ/ (bed)</option><option value="ei">/eɪ/ (cake)</option><option value="ai">/aɪ/ (like)</option></select></div></div></div><div class="ex"><div class="ex-title">Parte B — Sílaba tônica</div><p class="ex-instr">Ouça a palavra e clique na sílaba <strong>mais forte</strong>.</p><div class="word-grid"><div class="word-row"><button type="button" class="listen-btn" data-say="ceramics">▶</button> <span class="q stress" data-type="stress" data-ans="2" data-show="RAM"><button type="button" class="chip" data-idx="1">ce</button><button type="button" class="chip" data-idx="2">ram</button><button type="button" class="chip" data-idx="3">ics</button></span></div><div class="word-row"><button type="button" class="listen-btn" data-say="receptionist">▶</button> <span class="q stress" data-type="stress" data-ans="2" data-show="CEP"><button type="button" class="chip" data-idx="1">re</button><button type="button" class="chip" data-idx="2">cep</button><button type="button" class="chip" data-idx="3">tion</button><button type="button" class="chip" data-idx="4">ist</button></span></div><div class="word-row"><button type="button" class="listen-btn" data-say="instructor">▶</button> <span class="q stress" data-type="stress" data-ans="2" data-show="STRUC"><button type="button" class="chip" data-idx="1">in</button><button type="button" class="chip" data-idx="2">struc</button><button type="button" class="chip" data-idx="3">tor</button></span></div><div class="word-row"><button type="button" class="listen-btn" data-say="thirteen">▶</button> <span class="q stress" data-type="stress" data-ans="2" data-show="TEEN"><button type="button" class="chip" data-idx="1">thir</button><button type="button" class="chip" data-idx="2">teen</button></span></div><div class="word-row"><button type="button" class="listen-btn" data-say="thirty">▶</button> <span class="q stress" data-type="stress" data-ans="1" data-show="THIR"><button type="button" class="chip" data-idx="1">thir</button><button type="button" class="chip" data-idx="2">ty</button></span></div><div class="word-row"><button type="button" class="listen-btn" data-say="nineteen">▶</button> <span class="q stress" data-type="stress" data-ans="2" data-show="TEEN"><button type="button" class="chip" data-idx="1">nine</button><button type="button" class="chip" data-idx="2">teen</button></span></div><div class="word-row"><button type="button" class="listen-btn" data-say="Saturday">▶</button> <span class="q stress" data-type="stress" data-ans="1" data-show="SAT"><button type="button" class="chip" data-idx="1">Sat</button><button type="button" class="chip" data-idx="2">ur</button><button type="button" class="chip" data-idx="3">day</button></span></div><div class="word-row"><button type="button" class="listen-btn" data-say="Wednesday">▶</button> <span class="q stress" data-type="stress" data-ans="1" data-show="WEDNES"><button type="button" class="chip" data-idx="1">Wednes</button><button type="button" class="chip" data-idx="2">day</button></span></div></div><p class="ex-instr mt-8"><strong>Dica:</strong> em <em>Wednesday</em> o primeiro <em>d</em> é mudo (/ˈwɛnzdeɪ/). Em números como 13 e 30, a força muda de lugar: <em>thirTEEN</em> × <em>THIRty</em>.</p></div><div class="panel-actions"><button type="button" class="btn-action btn-primary submit-act">Enviar respostas</button><span class="single-attempt-note">Envio único: depois de enviar, não é possível alterar.</span></div><div class="result-box" hidden></div></div>
         </article>
 
         <div class="empty-filter-msg" id="empty-msg">
-          Nenhuma atividade encontrada nesta unidade para a combinação de assunto e habilidade selecionada.
+          Nenhuma atividade encontrada para a habilidade selecionada.
         </div>
       </div>
     </main>
 
-    <!-- Barra auxiliar apenas para você testar o desbloqueio no navegador -->
-    <div class="prototype-bar">
-      <span><strong>Controle de teste do protótipo:</strong> veja como a Unidade 2 é liberada após concluir a Unidade 1.</span>
-      <button type="button" class="btn-test" id="btn-simulate" onclick="simulateCompleteU1()">Simular conclusão da Unidade 1</button>
-    </div>
-
     <footer class="page-footer">
-      Diffusion — Área do Aluno (Esqueleto em preto e branco)
+      Diffusion — Área do Aluno<br>
+      <button type="button" class="reset-link" id="reset-all">Reiniciar atividades (modo de teste do protótipo)</button>
     </footer>
   </div>
 
-  <script>
-    let currentUnit = 'u1';
-    let currentLesson = 'all';
-    let currentSkill = 'all';
-    let u2Unlocked = false;
-
-    const unitMeta = {
-      u1: {
-        title: 'Unidade 1 — Primeiros Contatos, Origens & Sala de Aula (1A – 1C)',
-        desc: 'Assuntos cobertos: 1A (Verbo be +, dias, números 0–20), 1B (Verbo be ?/–, países, números 21–100) e 1C (Possessivos e sala de aula).',
-        lessons: ['1A', '1B', '1C']
-      },
-      u2: {
-        title: 'Unidade 2 — Objetos, Descrições & Estados (2A – 2C)',
-        desc: 'Assuntos cobertos: 2A (a/an, plurais, demonstrativos), 2B (cores e adjetivos) e 2C (imperativos, let’s e estados).',
-        lessons: ['2A', '2B', '2C']
-      }
-    };
-
-    function filterLesson(lesson) {
-      currentLesson = lesson;
-      document.querySelectorAll('[data-lesson]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.lesson === lesson);
-      });
-      applyFilters();
-    }
-
-    function filterSkill(skill) {
-      currentSkill = skill;
-      document.querySelectorAll('[data-skill]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.skill === skill);
-      });
-      applyFilters();
-    }
-
-    function applyFilters() {
-      const cards = document.querySelectorAll('.activity-card');
-      let visibleCount = 0;
-
-      cards.forEach(card => {
-        const matchUnit = card.dataset.unit === currentUnit;
-        const matchLesson = currentLesson === 'all' || card.dataset.lesson === currentLesson;
-        const matchSkill = currentSkill === 'all' || card.dataset.skill === currentSkill;
-
-        if (matchUnit && matchLesson && matchSkill) {
-          card.classList.remove('hidden');
-          visibleCount++;
-        } else {
-          card.classList.add('hidden');
-        }
-      });
-
-      document.getElementById('empty-msg').style.display = visibleCount === 0 ? 'block' : 'none';
-    }
-
-    function simulateCompleteU1() {
-      u2Unlocked = true;
-      currentUnit = 'u2';
-
-      document.getElementById('u1-progress-summary').textContent = '6 de 6';
-      document.getElementById('unlocked-count').textContent = '2 de 6';
-
-      document.querySelectorAll('.status-pending-tag').forEach(tag => {
-        tag.textContent = 'Status: Concluída';
-        tag.classList.add('tag-status-done');
-      });
-
-      document.getElementById('panel-title').textContent = unitMeta.u2.title;
-      document.getElementById('panel-desc').textContent = unitMeta.u2.desc;
-
-      const lessonButtons = document.querySelectorAll('[data-lesson]');
-      const lessons = unitMeta.u2.lessons;
-      lessonButtons[0].textContent = `Todos (${lessons[0]}–${lessons[2]})`;
-      lessonButtons[1].textContent = lessons[0];
-      lessonButtons[1].dataset.lesson = lessons[0];
-      lessonButtons[2].textContent = lessons[1];
-      lessonButtons[2].dataset.lesson = lessons[1];
-      lessonButtons[3].textContent = lessons[2];
-      lessonButtons[3].dataset.lesson = lessons[2];
-
-      currentLesson = 'all';
-      currentSkill = 'all';
-      lessonButtons.forEach((btn, idx) => btn.classList.toggle('active', idx === 0));
-      document.querySelectorAll('[data-skill]').forEach((btn, idx) => btn.classList.toggle('active', idx === 0));
-
-      applyFilters();
-
-      const btn = document.getElementById('btn-simulate');
-      btn.textContent = 'Unidade 2 desbloqueada e aberta!';
-      btn.disabled = true;
-    }
-  </script>
+  <script src="js/aluno.js" defer></script>
 </body>
 </html>
