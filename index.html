@@ -20,7 +20,10 @@
       <div class="role-area">
         <span id="global-role-badge" class="role-badge">Área do Aluno</span>
       </div>
-      <div id="global-session" class="student-session"></div>
+      <div class="session-area">
+        <div id="global-session" class="student-session"></div>
+        <span id="sync-status" class="sync-status" role="status" aria-live="polite"></span>
+      </div>
     </div>
   </header>
 
@@ -30,8 +33,11 @@
     </div>
   </nav>
 
+  <!-- ==================== CARREGANDO (restaurando sessão do banco) ==================== -->
+  <div id="boot-loading" class="boot-loading" role="status">Carregando o Diffusion…</div>
+
   <!-- ==================== TELA DE LOGIN ==================== -->
-  <section class="view view-login" data-view="login">
+  <section class="view view-login" data-view="login" hidden>
     <div class="page-wrapper">
       <header class="top-header">
         <h1 class="brand-title" tabindex="-1">Diffusion</h1>
@@ -2118,6 +2124,9 @@
     </div>
   </dialog>
 
+  <!-- Banco de dados: cliente Supabase (CDN) + configuração do projeto -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="config.js" defer></script>
   <script src="script.js" defer></script>
 </body>
 </html>

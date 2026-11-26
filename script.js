@@ -181,35 +181,236 @@
   }
 
 
-  /* ==================== SESSÃO (ALUNO E PROFESSOR) & ARMAZENAMENTO (v2) ==================== */
+  /* ==================== SESSÃO & BANCO DE DADOS (Supabase) ==================== */
+  // Os dados ficam no Supabase (PostgreSQL). O navegador mantém só:
+  //  - a sessão (token) do usuário logado;
+  //  - um cache para funcionar rápido e offline;
+  //  - uma fila (outbox) de gravações pendentes, reenviadas quando a conexão volta.
+  // Rascunhos e "material já visto" continuam locais (por aparelho).
   var MIGRATION_KEY = 'diffusion_v2_migrated';
-  var STORAGE_KEY = 'diffusion_v2_student_id';
-  var TEACHER_STORAGE_KEY = 'diffusion_v2_teacher_email';
-  // TODO(backend): autenticação real — senha no front-end serve só para o protótipo
-  var TEACHERS = {
-    'eveline@teste.com': { name: 'Eveline', password: '1234' }
-  };
-  var STUDENTS_KEY = 'diffusion_v2_students';
+  var SESSION_KEY = 'diffusion_v2_db_session';
+  var OUTBOX_KEY = 'diffusion_v2_db_outbox';
+  var CACHE_KEY = 'diffusion_v2_db_cache';
+  var TEACHER_REVIEW_FIELDS = ['feedback', 'teacherScore', 'teacherConfirmed', 'reviewedAt'];
 
-  function loadStudents() {
+  var dbConfig = window.DIFFUSION_CONFIG || {};
+  var sb = (window.supabase && typeof window.supabase.createClient === 'function' &&
+            dbConfig.supabaseUrl && dbConfig.supabaseKey)
+    ? window.supabase.createClient(dbConfig.supabaseUrl, dbConfig.supabaseKey, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      })
+    : null;
+
+  var DB = {
+    session: null,   // { token, role: 'teacher'|'student', email, name, code }
+    students: {},    // código -> { code, name, email, teacher, createdAt }
+    states: {}       // 'código|lição|atividade' -> estado da atividade
+  };
+  var outbox = [];
+  var outboxBusy = false;
+  var outboxRetryTimer = null;
+  var lastTeacherRefresh = 0;
+  var lastStudentRefresh = 0;
+
+  function cloneJson(obj) {
+    return obj == null ? null : JSON.parse(JSON.stringify(obj));
+  }
+  function stateKey(code, lesson, activity) {
+    return code + '|' + lesson + '|' + activity;
+  }
+  function readJsonKey(key, fallback) {
     try {
-      var raw = localStorage.getItem(STUDENTS_KEY);
-      return raw ? (JSON.parse(raw) || {}) : {};
-    } catch (e) { return {}; }
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
   }
-  function saveStudents(map) {
-    // TODO(backend): persistir cadastro de alunos na API
-    try { localStorage.setItem(STUDENTS_KEY, JSON.stringify(map)); } catch (e) {}
+  function writeJsonKey(key, value) {
+    try {
+      if (value == null) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {}
   }
-  function seedStudents() {
-    var map = loadStudents();
-    if (!map['ALU-104']) {
-      map['ALU-104'] = { code: 'ALU-104', name: 'Lucas Almeida', email: '',
-        teacher: 'eveline@teste.com', createdAt: new Date().toISOString() };
-      saveStudents(map);
+
+  function dbRpc(fn, args) {
+    if (!sb) {
+      return Promise.reject({ message: 'BANCO_NAO_CONFIGURADO' });
+    }
+    return sb.rpc(fn, args || {}).then(function (res) {
+      if (res.error) throw res.error;
+      return res.data;
+    });
+  }
+  // Erro devolvido pelo PostgreSQL (tem código SQL) x falha de rede.
+  function isServerError(err) {
+    return !!(err && typeof err.code === 'string' && err.code.length > 0);
+  }
+  function errorHas(err, token) {
+    return !!(err && String(err.message || '').indexOf(token) > -1);
+  }
+  function friendlyDbError(err) {
+    if (errorHas(err, 'BANCO_NAO_CONFIGURADO')) return 'Banco de dados indispon\u00EDvel: confira o arquivo config.js e a conex\u00E3o com a internet.';
+    if (errorHas(err, 'SESSAO_INVALIDA')) return 'Sua sess\u00E3o expirou. Entre novamente.';
+    if (errorHas(err, 'NOME_INVALIDO')) return 'Nome inv\u00E1lido.';
+    if (errorHas(err, 'NOTA_INVALIDA')) return 'Nota inv\u00E1lida.';
+    if (errorHas(err, 'ALUNO_NAO_ENCONTRADO')) return 'Aluno n\u00E3o encontrado.';
+    if (errorHas(err, 'ATIVIDADE_NAO_ENTREGUE')) return 'O aluno ainda n\u00E3o entregou esta atividade.';
+    if (!isServerError(err)) return 'Sem conex\u00E3o com o servidor. Verifique a internet e tente de novo.';
+    return 'Erro no servidor: ' + (err.message || 'desconhecido');
+  }
+
+  function persistCache() {
+    writeJsonKey(CACHE_KEY, { students: DB.students, states: DB.states });
+  }
+  function applyServerPayload(data) {
+    var students = {};
+    var states = {};
+    (data.students || []).forEach(function (s) {
+      students[s.code] = {
+        code: s.code, name: s.name, email: s.email || '',
+        teacher: s.teacher_email, createdAt: s.created_at
+      };
+    });
+    (data.states || []).forEach(function (r) {
+      states[stateKey(r.code, r.lesson, r.activity)] = r.state;
+    });
+    DB.students = students;
+    DB.states = states;
+    // Reaplica gravações locais ainda não enviadas, para não "voltar no tempo".
+    outbox.forEach(function (op) { if (op.local) applyLocalOp(op.local); });
+    persistCache();
+  }
+  function setSession(sess) {
+    DB.session = sess;
+    writeJsonKey(SESSION_KEY, sess);
+  }
+  function clearLocalData() {
+    setSession(null);
+    DB.students = {};
+    DB.states = {};
+    outbox = [];
+    writeJsonKey(OUTBOX_KEY, null);
+    writeJsonKey(CACHE_KEY, null);
+    updateSyncStatus();
+  }
+
+  // Busca no servidor tudo o que a sessão pode ver.
+  function dbLoadSession(token) {
+    return dbRpc('get_session_data', { p_token: token }).then(function (data) {
+      setSession({
+        token: token,
+        role: data.role,
+        email: data.teacher ? data.teacher.email : '',
+        name: data.teacher ? data.teacher.name : (data.student ? data.student.name : ''),
+        code: data.student ? data.student.code : ''
+      });
+      applyServerPayload(data);
+      if (data.role === 'teacher') lastTeacherRefresh = Date.now();
+      else lastStudentRefresh = Date.now();
+      return data;
+    });
+  }
+
+  // Chamado na abertura da página: restaura a sessão salva.
+  function dbBoot() {
+    outbox = readJsonKey(OUTBOX_KEY, []) || [];
+    var saved = readJsonKey(SESSION_KEY, null);
+    if (!saved || !saved.token) return Promise.resolve();
+    DB.session = saved;
+    return dbLoadSession(saved.token).then(function () {
+      flushOutbox();
+    }, function (err) {
+      if (isServerError(err)) {
+        clearLocalData();          // sessão expirada/inválida → volta ao login
+      } else {
+        var cache = readJsonKey(CACHE_KEY, null) || {};   // offline → usa o último cache
+        DB.students = cache.students || {};
+        DB.states = cache.states || {};
+        updateSyncStatus('offline');
+      }
+    });
+  }
+
+  function dbRefresh(minIntervalMs) {
+    if (!DB.session || outbox.length) return Promise.resolve(false);
+    var isTeacher = DB.session.role === 'teacher';
+    var last = isTeacher ? lastTeacherRefresh : lastStudentRefresh;
+    if (Date.now() - last < (minIntervalMs || 0)) return Promise.resolve(false);
+    var before = JSON.stringify([DB.students, DB.states]);
+    return dbLoadSession(DB.session.token).then(function () {
+      return JSON.stringify([DB.students, DB.states]) !== before;
+    }, function () { return false; });
+  }
+
+  /* ---------- Fila de gravações (outbox) ---------- */
+  function applyLocalOp(local) {
+    var k = stateKey(local.code, local.lesson, local.activity);
+    if (local.type === 'delete') {
+      delete DB.states[k];
+    } else if (local.type === 'set') {
+      DB.states[k] = cloneJson(local.state);
+    } else if (local.type === 'review') {
+      var st = DB.states[k];
+      if (!st) return;
+      ['feedback', 'teacherScore', 'reviewedAt'].forEach(function (f) { delete st[f]; });
+      Object.keys(local.review).forEach(function (f) {
+        if (local.review[f] !== null && local.review[f] !== undefined) st[f] = local.review[f];
+      });
     }
   }
-  function getStudent(code) { return loadStudents()[code] || null; }
+  function enqueue(fn, args, local) {
+    if (local) applyLocalOp(local);
+    persistCache();
+    outbox.push({ fn: fn, args: args, local: local || null });
+    writeJsonKey(OUTBOX_KEY, outbox);
+    flushOutbox();
+  }
+  function flushOutbox() {
+    if (outboxBusy) return;
+    if (!outbox.length) { updateSyncStatus(); return; }
+    outboxBusy = true;
+    updateSyncStatus('saving');
+    var op = outbox[0];
+    dbRpc(op.fn, op.args).then(function () {
+      outbox.shift();
+      writeJsonKey(OUTBOX_KEY, outbox);
+      outboxBusy = false;
+      flushOutbox();
+    }, function (err) {
+      outboxBusy = false;
+      if (isServerError(err)) {
+        // O servidor recusou (ex.: sessão expirada): descarta e avisa.
+        outbox.shift();
+        writeJsonKey(OUTBOX_KEY, outbox);
+        uiAlert('N\u00E3o foi poss\u00EDvel salvar uma altera\u00E7\u00E3o. ' + friendlyDbError(err));
+        flushOutbox();
+      } else {
+        updateSyncStatus('offline');
+        if (outboxRetryTimer) clearTimeout(outboxRetryTimer);
+        outboxRetryTimer = setTimeout(flushOutbox, 15000);
+      }
+    });
+  }
+  window.addEventListener('online', flushOutbox);
+
+  function updateSyncStatus(mode) {
+    var elx = document.getElementById('sync-status');
+    if (!elx) return;
+    var n = outbox.length;
+    if (mode === 'offline' || (n && !outboxBusy && mode !== 'saving')) {
+      elx.textContent = '\u26A0 Sem conex\u00E3o' + (n ? ' \u2014 ' + n + ' altera\u00E7\u00E3o(\u00F5es) pendente(s)' : '');
+      elx.className = 'sync-status sync-offline';
+    } else if (mode === 'saving' || n) {
+      elx.textContent = 'Salvando\u2026';
+      elx.className = 'sync-status sync-saving';
+    } else {
+      elx.textContent = DB.session ? '\u2713 Salvo' : '';
+      elx.className = 'sync-status sync-ok';
+    }
+  }
+
+  /* ---------- API usada pelo restante do sistema ---------- */
+  function loadStudents() { return DB.students; }
+  function getStudent(code) { return DB.students[code] || null; }
   function getStudentName(code) { var s = getStudent(code); return s ? s.name : ''; }
   function normalizeSearch(t) {
     t = String(t || '');
@@ -222,13 +423,62 @@
       .filter(function (s) { return s.teacher === email; })
       .sort(function (a, b) { return a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }); });
   }
-  function generateStudentCode() {
-    var max = 100;
-    Object.keys(loadStudents()).forEach(function (k) {
-      var m = k.match(/^ALU-(\d+)$/);
-      if (m) max = Math.max(max, parseInt(m[1], 10));
+
+  function dbStudentLogin(code) {
+    return dbRpc('student_login', { p_code: code }).then(dbLoadSession);
+  }
+  function dbTeacherLogin(email, password) {
+    return dbRpc('teacher_login', { p_email: email, p_password: password }).then(dbLoadSession);
+  }
+  function dbLogout() {
+    var token = DB.session && DB.session.token;
+    clearLocalData();
+    if (token) dbRpc('logout', { p_token: token }).then(null, function () {});
+  }
+  function dbCreateStudent(name, email) {
+    return dbRpc('create_student', {
+      p_token: DB.session.token, p_name: name, p_email: email || null
+    }).then(function (s) {
+      DB.students[s.code] = {
+        code: s.code, name: s.name, email: s.email || '',
+        teacher: s.teacher_email, createdAt: s.created_at
+      };
+      persistCache();
+      return DB.students[s.code];
     });
-    return 'ALU-' + (max + 1);
+  }
+  // Aluno grava o próprio progresso (os campos do professor são preservados).
+  function dbStudentSave(lessonCode, activityId, state) {
+    var code = getStudentCode();
+    if (!code) return;
+    var old = DB.states[stateKey(code, lessonCode, activityId)];
+    if (old && old.done) return;   // envio único
+    var merged = cloneJson(state);
+    TEACHER_REVIEW_FIELDS.forEach(function (f) { delete merged[f]; });
+    if (old) TEACHER_REVIEW_FIELDS.forEach(function (f) { if (old[f] !== undefined) merged[f] = old[f]; });
+    enqueue('student_save',
+      { p_token: DB.session.token, p_lesson: lessonCode, p_activity: activityId, p_state: merged },
+      { type: 'set', code: code, lesson: lessonCode, activity: activityId, state: merged });
+  }
+  function dbStudentResetLesson(lessonCode) {
+    var code = getStudentCode();
+    if (!code) return;
+    Object.keys(DB.states).forEach(function (k) {
+      if (k.indexOf(code + '|' + lessonCode + '|') === 0) delete DB.states[k];
+    });
+    enqueue('student_reset_lesson', { p_token: DB.session.token, p_lesson: lessonCode }, null);
+  }
+  // Professor corrige: feedback, nota ajustada e confirmação de prática.
+  function dbTeacherReview(code, lessonCode, activityId, review) {
+    enqueue('teacher_review',
+      { p_token: DB.session.token, p_code: code, p_lesson: lessonCode, p_activity: activityId, p_review: review },
+      { type: 'review', code: code, lesson: lessonCode, activity: activityId, review: review });
+  }
+  // Professor libera refação (a tentativa anterior vai para o histórico no banco).
+  function dbTeacherReopen(code, lessonCode, activityId) {
+    enqueue('teacher_reopen',
+      { p_token: DB.session.token, p_code: code, p_lesson: lessonCode, p_activity: activityId },
+      { type: 'delete', code: code, lesson: lessonCode, activity: activityId });
   }
 
   /* ==================== PROFESSOR: ROTAS ==================== */
@@ -270,12 +520,7 @@
   }
 
   function getStudentCode() {
-    try {
-      var val = localStorage.getItem(STORAGE_KEY);
-      return val ? val.trim().toUpperCase() : '';
-    } catch (e) {
-      return '';
-    }
+    return DB.session && DB.session.role === 'student' ? DB.session.code : '';
   }
 
   function hasStudentSession() {
@@ -283,16 +528,11 @@
   }
 
   function getTeacherEmail() {
-    try {
-      var val = localStorage.getItem(TEACHER_STORAGE_KEY);
-      return val ? val.trim().toLowerCase() : '';
-    } catch (e) {
-      return '';
-    }
+    return DB.session && DB.session.role === 'teacher' ? DB.session.email : '';
   }
 
   function hasTeacherSession() {
-    return !!TEACHERS[getTeacherEmail()];
+    return !!getTeacherEmail();
   }
 
   function prefersReducedMotion() {
@@ -323,8 +563,8 @@
       if (homeLink) homeLink.href = '#/professor';
       sessionBox.appendChild(document.createTextNode('Professor: '));
       var strongTeacher = document.createElement('strong');
-      var tInfo = TEACHERS[getTeacherEmail()];
-      strongTeacher.textContent = tInfo ? tInfo.name + ' (' + getTeacherEmail() + ')' : getTeacherEmail();
+      var tName = DB.session && DB.session.name;
+      strongTeacher.textContent = tName ? tName + ' (' + getTeacherEmail() + ')' : getTeacherEmail();
       sessionBox.appendChild(strongTeacher);
       sessionBox.appendChild(document.createTextNode(' '));
       var logoutT = document.createElement('a');
@@ -426,14 +666,6 @@
     });
   }
 
-  function getLessonPrefixFor(lessonCode, studentCode) {
-    return studentCode ? ('diffusion_v2_' + lessonCode + '_' + studentCode + '_') : '';
-  }
-
-  function getLessonPrefix(lessonCode) {
-    return getLessonPrefixFor(lessonCode, getStudentCode());
-  }
-
   function getDraftPrefix(lessonCode) {
     var code = getStudentCode();
     return code ? ('diffusion_v2_draft_' + lessonCode + '_' + code + '_') : '';
@@ -445,22 +677,8 @@
   }
 
   function loadActivityStateFor(lessonCode, studentCode, activityId) {
-    var prefix = getLessonPrefixFor(lessonCode, studentCode);
-    if (!prefix) return null;
-    try {
-      var raw = localStorage.getItem(prefix + activityId);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function saveActivityStateFor(lessonCode, studentCode, activityId, state) {
-    var prefix = getLessonPrefixFor(lessonCode, studentCode);
-    if (!prefix) return;
-    try {
-      localStorage.setItem(prefix + activityId, JSON.stringify(state));
-    } catch (e) {}
+    if (!studentCode) return null;
+    return cloneJson(DB.states[stateKey(studentCode, lessonCode, activityId)] || null);
   }
 
   function loadActivityState(lessonCode, activityId) {
@@ -468,7 +686,7 @@
   }
 
   function saveActivityState(lessonCode, activityId, state) {
-    saveActivityStateFor(lessonCode, getStudentCode(), activityId, state);
+    dbStudentSave(lessonCode, activityId, state);
   }
 
   function loadDraftState(lessonCode, activityId) {
@@ -1616,12 +1834,12 @@
           if (!confirmed) return;
           stopSpeech();
           stopActiveRecording();
-          var prefix = getLessonPrefix(lessonCode);
           var draftPrefix = getDraftPrefix(lessonCode);
           var visitedKey = getVisitedKey(lessonCode);
+          dbStudentResetLesson(lessonCode);
           try {
             Object.keys(localStorage).forEach(function (k) {
-              if ((prefix && k.indexOf(prefix) === 0) || (draftPrefix && k.indexOf(draftPrefix) === 0)) {
+              if (draftPrefix && k.indexOf(draftPrefix) === 0) {
                 localStorage.removeItem(k);
               }
             });
@@ -2252,27 +2470,24 @@
     box.appendChild(actions);
 
     saveBtn.addEventListener('click', function () {
-      var latest = loadActivityStateFor(item.lesson, code, item.id) || st;
       var fb = ta.value.trim();
       if (item.mode === 'open' && !fb) { uiAlert('Escreva um coment\u00E1rio antes de devolver a corre\u00E7\u00E3o.'); return; }
+      var review = { feedback: fb || null, reviewedAt: new Date().toISOString() };
       if (scoreInput) {
         var raw = scoreInput.value.trim();
         if (raw === '') {
-          delete latest.teacherScore;
+          review.teacherScore = null;
         } else {
           var n = Number(raw);
           if (!isFinite(n) || n < 0 || n > item.score.total || Math.floor(n) !== n) {
             uiAlert('A nota deve ser um n\u00FAmero inteiro entre 0 e ' + item.score.total + '.');
             return;
           }
-          latest.teacherScore = n;
+          review.teacherScore = n;
         }
       }
-      if (fb) latest.feedback = fb; else delete latest.feedback;
-      if (item.mode === 'practice') latest.teacherConfirmed = true;
-      latest.reviewedAt = new Date().toISOString();
-      // TODO(backend): enviar correção para a API e notificar o aluno
-      saveActivityStateFor(item.lesson, code, item.id, latest);
+      if (item.mode === 'practice') review.teacherConfirmed = true;
+      dbTeacherReview(code, item.lesson, item.id, review);
       renderStudentLesson(code, item.lesson, true);
       var d = document.getElementById('rev-' + uid);
       if (d) {
@@ -2287,11 +2502,7 @@
     reopenBtn.addEventListener('click', function () {
       uiConfirm('Liberar a refa\u00E7\u00E3o de "' + item.title + '"? As respostas e a nota atuais ser\u00E3o apagadas.').then(function (ok) {
         if (!ok) return;
-        // TODO(backend): registrar histórico de tentativas antes de liberar refação
-        try {
-          localStorage.removeItem(getLessonPrefixFor(item.lesson, code) + item.id);
-          localStorage.removeItem('diffusion_v2_draft_' + item.lesson + '_' + code + '_' + item.id);
-        } catch (e) {}
+        dbTeacherReopen(code, item.lesson, item.id);
         renderStudentLesson(code, item.lesson, true);
       });
     });
@@ -2326,17 +2537,23 @@
       var go = dup ? uiConfirm('J\u00E1 existe um aluno chamado "' + name + '". Cadastrar mesmo assim?') : Promise.resolve(true);
       go.then(function (ok) {
         if (!ok) return;
-        var code = generateStudentCode();
-        var map = loadStudents();
-        map[code] = { code: code, name: name, email: email, teacher: teacher, createdAt: new Date().toISOString() };
-        saveStudents(map);
-        form.reset();
-        setMsg(name + ' cadastrado(a)! C\u00F3digo de acesso do aluno: ' + code, false);
-        statusEl.appendChild(document.createTextNode(' '));
-        var goLink = el('a', 'form-msg-link', 'Abrir p\u00E1gina do aluno \u2192');
-        goLink.href = studentBase(code);
-        statusEl.appendChild(goLink);
-        renderTeacherStudentList();
+        var submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        setMsg('Cadastrando...', false);
+        dbCreateStudent(name, email).then(function (created) {
+          var code = created.code;
+          form.reset();
+          setMsg(name + ' cadastrado(a)! C\u00F3digo de acesso do aluno: ' + code, false);
+          statusEl.appendChild(document.createTextNode(' '));
+          var goLink = el('a', 'form-msg-link', 'Abrir p\u00E1gina do aluno \u2192');
+          goLink.href = studentBase(code);
+          statusEl.appendChild(goLink);
+          renderTeacherStudentList();
+        }, function (err) {
+          setMsg('N\u00E3o foi poss\u00EDvel cadastrar. ' + friendlyDbError(err), true);
+        }).then(function () {
+          if (submitBtn) submitBtn.disabled = false;
+        });
       });
     });
   }
@@ -2344,14 +2561,17 @@
 
   /* ==================== LOGIN, SESSÃO, UNIDADES & ASSUNTOS ==================== */
   function logoutAll() {
-    stopSpeech();
-    stopActiveRecording();
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(TEACHER_STORAGE_KEY);
-    } catch (e) {}
-    lastSyncedStudentCode = '';
-    window.location.hash = '#/login';
+    var go = outbox.length
+      ? uiConfirm('Ainda h\u00E1 ' + outbox.length + ' altera\u00E7\u00E3o(\u00F5es) n\u00E3o enviada(s) ao servidor. Se sair agora, elas ser\u00E3o perdidas. Sair mesmo assim?')
+      : Promise.resolve(true);
+    go.then(function (ok) {
+      if (!ok) return;
+      stopSpeech();
+      stopActiveRecording();
+      dbLogout();
+      lastSyncedStudentCode = '';
+      window.location.hash = '#/login';
+    });
   }
 
   document.addEventListener('click', function (e) {
@@ -2369,10 +2589,6 @@
     var teacherEmailInput = document.getElementById('teacher-email');
     var teacherPassInput = document.getElementById('teacher-password');
 
-    if (studentInput) {
-      var saved = getStudentCode();
-      if (saved) studentInput.value = saved;
-    }
 
     if (studentForm) {
       studentForm.addEventListener('submit', function (event) {
@@ -2380,23 +2596,29 @@
         var code = studentInput ? studentInput.value.trim().toUpperCase() : '';
         if (!code) return;
         var studentStatus = document.getElementById('student-login-status');
-        if (!getStudent(code)) {
-          if (studentStatus) {
-            studentStatus.textContent = 'C\u00F3digo n\u00E3o encontrado. Confira o c\u00F3digo com seu professor.';
-            studentStatus.hidden = false;
-          }
-          return;
-        }
-        if (studentStatus) studentStatus.hidden = true;
-        try {
-          localStorage.removeItem(TEACHER_STORAGE_KEY);
-          localStorage.setItem(STORAGE_KEY, code);
-        } catch (e) {}
-        lastSyncedStudentCode = code;
-        Object.keys(lessonControllers).forEach(function (lc) {
-          lessonControllers[lc].sync();
+        var studentBtn = studentForm.querySelector('button[type="submit"]');
+        var showStudentMsg = function (text) {
+          if (!studentStatus) return;
+          studentStatus.textContent = text;
+          studentStatus.hidden = !text;
+        };
+        if (studentBtn) studentBtn.disabled = true;
+        showStudentMsg('Entrando...');
+        if (DB.session) dbLogout();
+        dbStudentLogin(code).then(function () {
+          showStudentMsg('');
+          lastSyncedStudentCode = code;
+          Object.keys(lessonControllers).forEach(function (lc) {
+            lessonControllers[lc].sync();
+          });
+          window.location.hash = '#/unidades';
+        }, function (err) {
+          showStudentMsg(errorHas(err, 'CODIGO_INVALIDO')
+            ? 'C\u00F3digo n\u00E3o encontrado. Confira o c\u00F3digo com seu professor.'
+            : friendlyDbError(err));
+        }).then(function () {
+          if (studentBtn) studentBtn.disabled = false;
         });
-        window.location.hash = '#/unidades';
       });
     }
 
@@ -2415,23 +2637,26 @@
         event.preventDefault();
         var email = teacherEmailInput ? teacherEmailInput.value.trim().toLowerCase() : '';
         var pass = teacherPassInput ? teacherPassInput.value : '';
-        var teacher = TEACHERS[email];
-        if (teacher && teacher.password === pass) {
-          // TODO(backend): validar credenciais do professor no servidor com sessão segura
-          if (teacherStatus) teacherStatus.hidden = true;
-          try {
-            localStorage.removeItem(STORAGE_KEY);
-            localStorage.setItem(TEACHER_STORAGE_KEY, email);
-          } catch (e) {}
+        var teacherBtn = teacherForm.querySelector('button[type="submit"]');
+        var showTeacherMsg = function (text) {
+          if (!teacherStatus) return;
+          teacherStatus.textContent = text;
+          teacherStatus.hidden = !text;
+        };
+        if (!email || !pass) { showTeacherMsg('Informe e-mail e senha.'); return; }
+        if (teacherBtn) teacherBtn.disabled = true;
+        showTeacherMsg('Entrando...');
+        if (DB.session) dbLogout();
+        dbTeacherLogin(email, pass).then(function () {
+          showTeacherMsg('');
           lastSyncedStudentCode = '';
           if (teacherPassInput) teacherPassInput.value = '';
           window.location.hash = '#/professor';
-          return;
-        }
-        if (teacherStatus) {
-          teacherStatus.textContent = 'E-mail ou senha inv\u00E1lidos.';
-          teacherStatus.hidden = false;
-        }
+        }, function (err) {
+          showTeacherMsg(errorHas(err, 'LOGIN_INVALIDO') ? 'E-mail ou senha inv\u00E1lidos.' : friendlyDbError(err));
+        }).then(function () {
+          if (teacherBtn) teacherBtn.disabled = false;
+        });
       });
 
       teacherForm.querySelectorAll('.box-footer-links a').forEach(function (link) {
@@ -2564,6 +2789,22 @@
 
     if (isTeacherRoute(canonical)) {
       renderTeacherPage(canonical);
+      // Busca entregas novas dos alunos (no máximo a cada 10 s) e redesenha se algo mudou.
+      dbRefresh(10000).then(function (changed) {
+        if (changed && normalizeHash(window.location.hash) === canonical) {
+          updateGlobalHeader(canonical);
+          renderTeacherPage(canonical);
+        }
+      });
+    } else if (canonical === '#/unidades' || canonical === '#/assuntos') {
+      // Traz correções novas do professor (no máximo a cada 30 s).
+      dbRefresh(30000).then(function (changed) {
+        if (!changed) return;
+        Object.keys(lessonControllers).forEach(function (lc) {
+          lessonControllers[lc].sync();
+        });
+        updateUnitsAndAssuntosProgress();
+      });
     }
 
     var route = getRouteInfo(canonical);
@@ -2600,7 +2841,6 @@
 
   /* ==================== INICIALIZAÇÃO ==================== */
   migrateLegacyStorage();
-  seedStudents();
   populateSelectOptions();
   initVisualFigures();
   syncSlowButtons();
@@ -2618,11 +2858,21 @@
 
   assignDescriptiveAriaLabels();
 
-  lastSyncedStudentCode = getStudentCode();
   initLoginAndMenus();
   initTeacherArea();
-  updateUnitsAndAssuntosProgress();
 
-  window.addEventListener('hashchange', handleRoute);
-  handleRoute();
+  // Restaura a sessão a partir do banco antes de exibir qualquer tela.
+  var bootEl = document.getElementById('boot-loading');
+  if (!sb) {
+    console.error('Diffusion: Supabase n\u00E3o configurado. Confira config.js e o <script> do supabase-js.');
+  }
+  dbBoot().then(null, function () {}).then(function () {
+    if (bootEl) bootEl.hidden = true;
+    lastSyncedStudentCode = null;   // força sincronizar as lições com o cache carregado
+    var studentInput = document.getElementById('student-id');
+    if (studentInput && getStudentCode()) studentInput.value = getStudentCode();
+    updateSyncStatus();
+    window.addEventListener('hashchange', handleRoute);
+    handleRoute();
+  });
 })();

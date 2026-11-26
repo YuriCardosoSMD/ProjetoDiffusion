@@ -1911,3 +1911,31 @@ button.btn-action:disabled {
 .teacher-lesson-list .teacher-open-item { margin-bottom: 0; }
 #student-home .units-grid-6,
 #student-unit .units-grid-3 { margin-top: var(--space-3); margin-bottom: var(--space-4); }
+
+/* ==================== BANCO DE DADOS: CARREGAMENTO & SINCRONIZAÇÃO ==================== */
+.boot-loading {
+  max-width: 960px;
+  margin: var(--space-6) auto;
+  padding: var(--space-5);
+  text-align: center;
+  font-size: 15px;
+  font-weight: bold;
+  color: var(--color-muted);
+}
+.session-area {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.sync-status {
+  font-size: 12px;
+  font-weight: bold;
+}
+.sync-status:empty { display: none; }
+.sync-ok { color: var(--color-ok); }
+.sync-saving { color: var(--color-muted); }
+.sync-offline { color: var(--color-bad); }
+@media (max-width: 720px) {
+  .session-area { align-items: flex-start; }
+}

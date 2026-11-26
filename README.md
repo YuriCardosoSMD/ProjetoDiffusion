@@ -1,17 +1,39 @@
-# ProjetoDiffusion
-Projeto de sistema de auxílio de professores de língua inglesa particulares ou que dão aula em instituições de ensino.
+# Áudios Gravados Opcionais — Diffusion (`audio/`)
 
-## Área do Professor (protótipo — navegação em blocos v2)
+Esta pasta reserva o espaço para gravações humanas opcionais em formato `.mp3` (ou `.ogg`), mantendo compatibilidade total com abertura local via `file://` e fallback automático para leitura de voz sintética (`speechSynthesis` em `en-US`).
 
-- **Acesso de demonstração:** e-mail `eveline@teste.com`, senha `1234` (em `#/login`, coluna *Acesso do Professor*).
-- **Navegação em blocos (`#/professor`):**
-  - `#/professor/cadastrar` — cadastro de novos alunos vinculados à professora logada, gerando códigos sequenciais (`ALU-105`, `ALU-106`...) com atalho direto para a página do aluno; `Lucas Almeida` (`ALU-104`) já vem pré-cadastrado.
-  - `#/professor/alunos` — lista alfabética com separadores por inicial e busca instantânea por nome ou código.
-  - `#/professor/pendentes` — fila de produções escritas (`open`) e práticas (`practice`) aguardando revisão, ordenadas das mais antigas para as mais recentes, abrindo diretamente a atividade no assunto correspondente.
-  - `#/professor/gabaritos` — material de apoio para atividades conduzidas em aula (como o Cartão B da 1B.6).
-  - `#/professor/aluno/CÓDIGO` → `#/professor/aluno/CÓDIGO/unidade/1` → `#/professor/aluno/CÓDIGO/licao/1A|1B|1C` — visão em blocos das 6 unidades do curso (respeitando o bloqueio individual do aluno), dos assuntos (`1A`, `1B`, `1C`) e das atividades com filtro por habilidade/`A corrigir`, ajuste de notas, comentários, confirmação de prática e liberação de refação.
-- **Persistência local (sem backend):** todos os cadastros, entregas e correções ficam armazenados somente no `localStorage` do navegador onde foram gerados.
-- **Chaves e campos em `localStorage`:**
-  - `diffusion_v2_students`: mapa JSON de alunos cadastrados (`code`, `name`, `email`, `teacher`, `createdAt`).
-  - `diffusion_v2_teacher_email`: sessão local da professora autenticada.
-  - `diffusion_v2_<lição>_<código>_<atividade>`: estado das atividades concluídas pelo aluno, incluindo `submittedAt`, `teacherScore`, `feedback`, `teacherConfirmed` e `reviewedAt`.
+## Convenção de nomes
+
+Organize os arquivos em subpastas por assunto (`1A`, `1B`, `1C`, ...), usando o identificador da atividade seguido da parte ou clipe:
+
+```text
+audio/
+├── 1A/
+│   ├── 1A-1-brochure.mp3
+│   ├── 1A-6-roleplay.mp3
+│   └── 1A-8-msg1.mp3
+├── 1B/
+│   ├── 1B-1-profiles.mp3
+│   ├── 1B-8-dlg1.mp3
+│   └── 1B-9-clip3.mp3
+└── 1C/
+    ├── 1C-1-form.mp3
+    ├── 1C-8-part1.mp3
+    ├── 1C-8-part2.mp3
+    └── 1C-8-part3.mp3
+```
+
+## Como associar a um botão `.listen-btn`
+
+Adicione o atributo `data-audio` mantendo sempre `data-say` como reserva:
+
+```html
+<button
+  type="button"
+  class="listen-btn"
+  data-audio="audio/1C/1C-8-part1.mp3"
+  data-say="Hello! Welcome to the English Corner..."
+>▶ Ouvir Parte 1</button>
+```
+
+Se o arquivo em `data-audio` não existir ou falhar ao carregar, o motor em `script.js` aciona automaticamente o TTS com o texto de `data-say`, respeitando o controle global **🐢 Lento** e **■ Parar**.
