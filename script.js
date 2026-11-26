@@ -1,7 +1,51 @@
 (function () {
   'use strict';
 
-  /* ==================== DICIONÁRIO DE OPÇÕES (<select data-opts>) ==================== */
+  /* ==========================================================================
+   * DIFFUSION — Aplicação SPA (HTML + CSS + JS puro em ES5)
+   *
+   * ÍNDICE DE SEÇÕES:
+   *   1. CONFIGURAÇÃO, CONSTANTES & UTILITÁRIOS GERAIS
+   *   2. SESSÃO, CACHE, FILA OFFLINE (OUTBOX) & RPCs SUPABASE
+   *   3. COMPONENTES DE UI (DIÁLOGO, SENHA, CREDENCIAIS & CABEÇALHO)
+   *   4. MÍDIA & ACESSIBILIDADE (SELECTS, FIGURAS, TTS & GRAVAÇÃO)
+   *   5. MOTOR DE LIÇÕES & ATIVIDADES DO ALUNO
+   *   6. PAINEL DO PROFESSOR (ALUNOS, PROGRESSO & CORREÇÕES)
+   *   7. AUTENTICAÇÃO & ROTEAMENTO SPA POR HASH
+   *   8. INICIALIZAÇÃO
+   * ========================================================================== */
+
+
+  /* ==================== 1. CONFIGURAÇÃO, CONSTANTES & UTILITÁRIOS GERAIS ==================== */
+  var MIGRATION_KEY = 'diffusion_v2_migrated';
+  var SESSION_KEY = 'diffusion_v2_db_session';
+  var OUTBOX_KEY = 'diffusion_v2_db_outbox';
+  var CACHE_KEY = 'diffusion_v2_db_cache';
+  var TEACHER_REVIEW_FIELDS = ['feedback', 'teacherScore', 'teacherConfirmed', 'reviewedAt'];
+
+  var NAME_MIN_LEN = 2;
+  var NAME_MAX_LEN = 100;
+  var EMAIL_MAX_LEN = 254;
+  var PASSWORD_MIN_LEN = 6;
+  var PASSWORD_MAX_LEN = 72;
+  var SEARCH_MAX_LEN = 100;
+  var SHORT_ANSWER_MAX_LEN = 500;
+  var OPEN_ANSWER_MAX_LEN = 10000;
+  var FEEDBACK_MAX_LEN = 3000;
+
+  var LESSON_ORDER = ['1A', '1B', '1C'];
+  var SKILL_LABELS = { reading: 'Reading', writing: 'Writing', speaking: 'Speaking', listening: 'Listening' };
+  var MODE_LABELS = { graded: 'Avaliada', open: 'Produ\u00E7\u00E3o escrita', practice: 'Pr\u00E1tica em aula' };
+
+  var UNITS_META = [
+    { num: 1, btnId: 'box-u1', lessons: ['1A', '1B', '1C'] },
+    { num: 2, btnId: 'box-u2', lessons: [] },
+    { num: 3, btnId: 'box-u3', lessons: [] },
+    { num: 4, btnId: 'box-u4', lessons: [] },
+    { num: 5, btnId: 'box-u5', lessons: [] },
+    { num: 6, btnId: 'box-u6', lessons: [] }
+  ];
+
   var OPT_LISTS = {
     'pronouns': ['I', 'You', 'He', 'She', 'It', 'We', 'They'],
     'days': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
@@ -63,155 +107,7 @@
     ]
   };
 
-  function populateSelectOptions() {
-    document.querySelectorAll('select[data-opts]').forEach(function (sel) {
-      var list = OPT_LISTS[sel.getAttribute('data-opts')];
-      if (!list) return;
-      sel.innerHTML = '';
-      var placeholder = document.createElement('option');
-      placeholder.value = '';
-      placeholder.textContent = '\u2014';
-      sel.appendChild(placeholder);
-      list.forEach(function (item) {
-        var opt = document.createElement('option');
-        opt.setAttribute('lang', 'en');
-        if (Array.isArray(item)) {
-          opt.value = item[0];
-          opt.textContent = item[1];
-        } else {
-          opt.value = item;
-          opt.textContent = item;
-        }
-        sel.appendChild(opt);
-      });
-    });
-
-    // Marcar lang="en" também nas <option> não vazias estáticas (ex.: 1C.10 Parte A)
-    document.querySelectorAll('.activity-panel select option').forEach(function (opt) {
-      if (opt.value && !opt.getAttribute('lang')) {
-        opt.setAttribute('lang', 'en');
-      }
-    });
-  }
-
-
-  /* ==================== RÓTULOS ACESSÍVEIS DESCRITIVOS (.q) ==================== */
-  function extractCleanContext(containerEl, targetQ) {
-    if (!containerEl) return '';
-    var parts = [];
-    function walk(node) {
-      if (node === targetQ) {
-        parts.push('___');
-        return;
-      }
-      if (node.nodeType === 3) {
-        parts.push(node.textContent);
-        return;
-      }
-      if (node.nodeType !== 1) return;
-      if (node.classList && (node.classList.contains('listen-btn') || node.classList.contains('fb'))) {
-        return;
-      }
-      if (node.classList && node.classList.contains('q') && node !== targetQ) {
-        parts.push('___');
-        return;
-      }
-      for (var i = 0; i < node.children.length; i++) {
-        walk(node.children[i]);
-      }
-    }
-    walk(containerEl);
-    var text = parts.join(' ').replace(/\s+/g, ' ').trim();
-    if (text.length > 90) {
-      text = text.slice(0, 87).trim() + '...';
-    }
-    return text;
-  }
-
-  function assignDescriptiveAriaLabels() {
-    var usedLabels = {};
-    document.querySelectorAll('.activity-panel').forEach(function (panel) {
-      var rawAct = panel.getAttribute('data-activity') || '';
-      var actLabel = rawAct.replace('-', '.');
-
-      panel.querySelectorAll('.ex').forEach(function (exEl, exIdx) {
-        var titleEl = exEl.querySelector('.ex-title');
-        var partLabel = titleEl ? titleEl.textContent.replace(/\s+/g, ' ').trim() : ('Parte ' + (exIdx + 1));
-        var exQs = exEl.querySelectorAll('.q');
-
-        exQs.forEach(function (q, qIdx) {
-          var existing = q.getAttribute('aria-label');
-          var qType = q.getAttribute('data-type');
-          if (qType === 'radio' || qType === 'stress' || qType === 'multi') {
-            if (!q.getAttribute('role')) q.setAttribute('role', 'group');
-          }
-
-          if (existing && existing !== 'resposta') {
-            // Preserva rótulos já específicos (ex.: "País da Hana", "First name"), garantindo unicidade por atividade
-            var prefixed = actLabel + ' \u2014 ' + existing;
-            if (!usedLabels[prefixed]) {
-              q.setAttribute('aria-label', prefixed);
-              usedLabels[prefixed] = 1;
-              return;
-            }
-          }
-
-          var row = q.closest ? (q.closest('li') || q.closest('tr') || q.closest('.word-row') || q.closest('.sent-row')) : null;
-          var ctx = extractCleanContext(row, q);
-          if ((qType === 'stress' || qType === 'multi') && (!ctx || ctx === '___')) {
-            ctx = Array.prototype.map.call(q.querySelectorAll('.chip'), function (c) {
-              return c.textContent.trim();
-            }).join(' ');
-          }
-
-          var label = actLabel + ' ' + partLabel + ', quest\u00E3o ' + (qIdx + 1);
-          if (ctx) {
-            label += ': ' + ctx;
-          }
-          if (usedLabels[label]) {
-            usedLabels[label]++;
-            label += ' (item ' + usedLabels[label] + ')';
-          } else {
-            usedLabels[label] = 1;
-          }
-          q.setAttribute('aria-label', label);
-        });
-      });
-    });
-  }
-
-
-  /* ==================== SESSÃO & BANCO DE DADOS (Supabase) ==================== */
-  // Os dados ficam no Supabase (PostgreSQL). O navegador mantém só:
-  //  - a sessão (token) do usuário logado;
-  //  - um cache para funcionar rápido e offline;
-  //  - uma fila (outbox) de gravações pendentes, reenviadas quando a conexão volta.
-  // Rascunhos e "material já visto" continuam locais (por aparelho).
-  var MIGRATION_KEY = 'diffusion_v2_migrated';
-  var SESSION_KEY = 'diffusion_v2_db_session';
-  var OUTBOX_KEY = 'diffusion_v2_db_outbox';
-  var CACHE_KEY = 'diffusion_v2_db_cache';
-  var TEACHER_REVIEW_FIELDS = ['feedback', 'teacherScore', 'teacherConfirmed', 'reviewedAt'];
-
-  var dbConfig = window.DIFFUSION_CONFIG || {};
-  var sb = (window.supabase && typeof window.supabase.createClient === 'function' &&
-            dbConfig.supabaseUrl && dbConfig.supabaseKey)
-    ? window.supabase.createClient(dbConfig.supabaseUrl, dbConfig.supabaseKey, {
-        auth: { persistSession: false, autoRefreshToken: false }
-      })
-    : null;
-
-  var DB = {
-    session: null,   // { token, role: 'teacher'|'student', email, name, code }
-    students: {},    // código -> { code, name, email, teacher, createdAt }
-    states: {}       // 'código|lição|atividade' -> estado da atividade
-  };
-  var outbox = [];
-  var outboxBusy = false;
-  var outboxRetryTimer = null;
-  var lastTeacherRefresh = 0;
-  var lastStudentRefresh = 0;
-
+  /* ---------- Utilitários gerais, DOM e validações de formulário ---------- */
   function cloneJson(obj) {
     return obj == null ? null : JSON.parse(JSON.stringify(obj));
   }
@@ -231,6 +127,155 @@
     } catch (e) {}
   }
 
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function formatDate(iso) {
+    var d = iso ? new Date(iso) : null;
+    return d && !isNaN(d.getTime()) ? d.toLocaleDateString('pt-BR') : '\u2014';
+  }
+  function pctOf(sc) { return sc.total ? Math.round(sc.score / sc.total * 100) : 0; }
+
+  function siteUrl() {
+    return window.location.origin + window.location.pathname;
+  }
+
+  function copyText(text) {
+    if (window.navigator.clipboard && window.navigator.clipboard.writeText) {
+      return window.navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'absolute';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      if (ok) resolve(); else reject();
+    });
+  }
+
+  function normalizeSearch(t) {
+    t = String(t || '');
+    if (t.normalize) t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return t.toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+
+  function prefersReducedMotion() {
+    try {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isDebugMode() {
+    var search = (window.location && window.location.search) || '';
+    return /[?&]debug=1(?:&|$)/.test(search);
+  }
+
+  function applyDebugVisibility() {
+    var showReset = isDebugMode();
+    document.querySelectorAll('.reset-all').forEach(function (btn) {
+      btn.hidden = !showReset;
+    });
+  }
+
+  function formatCharNum(n) {
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function attachCharCounter(field, maxLen) {
+    if (!field || field._charCounterEl) return;
+    var counter = document.createElement('div');
+    counter.className = 'char-counter';
+    counter.setAttribute('aria-live', 'polite');
+    var update = function () {
+      var len = (field.value || '').length;
+      counter.textContent = formatCharNum(len) + '/' + formatCharNum(maxLen);
+      counter.classList.toggle('char-counter-limit', len >= maxLen);
+    };
+    field._charCounterEl = counter;
+    field._syncCharCounter = update;
+    field.addEventListener('input', update);
+    if (field.parentNode) {
+      field.parentNode.insertBefore(counter, field.nextSibling);
+    }
+    update();
+  }
+
+  function validateNameInput(rawName, emptyMsg) {
+    var clean = String(rawName || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return { value: '', error: emptyMsg || 'Informe o nome completo.' };
+    if (clean.length < NAME_MIN_LEN) {
+      return { value: clean, error: 'O nome precisa ter pelo menos ' + NAME_MIN_LEN + ' caracteres.' };
+    }
+    if (clean.length > NAME_MAX_LEN) {
+      return { value: clean, error: 'O nome pode ter no m\u00E1ximo ' + NAME_MAX_LEN + ' caracteres.' };
+    }
+    return { value: clean, error: '' };
+  }
+
+  function validateEmailInput(rawEmail, isOptional) {
+    var clean = String(rawEmail || '').trim().toLowerCase();
+    if (!clean) {
+      return { value: '', error: isOptional ? '' : 'Informe o e-mail.' };
+    }
+    if (clean.length > EMAIL_MAX_LEN) {
+      return { value: clean, error: 'O e-mail pode ter no m\u00E1ximo ' + EMAIL_MAX_LEN + ' caracteres.' };
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      return { value: clean, error: 'E-mail inv\u00E1lido.' };
+    }
+    return { value: clean, error: '' };
+  }
+
+  // Nunca corta a senha em silêncio: bloqueia e avisa caso passe de 72 caracteres.
+  function validatePasswordInput(rawPwd, requireMin, emptyMsg) {
+    var pwd = String(rawPwd == null ? '' : rawPwd);
+    if (!pwd) return emptyMsg || 'Informe a senha.';
+    if (pwd.length > PASSWORD_MAX_LEN) {
+      return 'A senha n\u00E3o pode ultrapassar ' + PASSWORD_MAX_LEN + ' caracteres.';
+    }
+    if (requireMin && pwd.length < PASSWORD_MIN_LEN) {
+      return 'A senha precisa ter pelo menos ' + PASSWORD_MIN_LEN + ' caracteres.';
+    }
+    return '';
+  }
+
+
+  /* ==================== 2. SESSÃO, CACHE, FILA OFFLINE (OUTBOX) & RPCs SUPABASE ==================== */
+  // Os dados ficam no Supabase (PostgreSQL). O navegador mantém só:
+  //  - a sessão (token) do usuário logado;
+  //  - um cache para funcionar rápido e offline;
+  //  - uma fila (outbox) de gravações pendentes, reenviadas quando a conexão volta.
+  // Rascunhos e "material já visto" continuam locais (por aparelho).
+  var dbConfig = window.DIFFUSION_CONFIG || {};
+  var sb = (window.supabase && typeof window.supabase.createClient === 'function' &&
+            dbConfig.supabaseUrl && dbConfig.supabaseKey)
+    ? window.supabase.createClient(dbConfig.supabaseUrl, dbConfig.supabaseKey, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      })
+    : null;
+
+  var DB = {
+    session: null,   // { token, role: 'teacher'|'student', email, name, code }
+    students: {},    // código -> { code, name, email, teacher, createdAt }
+    states: {}       // 'código|lição|atividade' -> estado da atividade
+  };
+  var outbox = [];
+  var outboxBusy = false;
+  var outboxRetryTimer = null;
+  var lastTeacherRefresh = 0;
+  var lastStudentRefresh = 0;
+
   function dbRpc(fn, args) {
     if (!sb) {
       return Promise.reject({ message: 'BANCO_NAO_CONFIGURADO' });
@@ -247,17 +292,46 @@
   function errorHas(err, token) {
     return !!(err && String(err.message || '').indexOf(token) > -1);
   }
+
   function friendlyDbError(err) {
+    var code = err && err.code ? String(err.code) : '';
+    var status = err && typeof err.status === 'number' ? err.status : 0;
+    if (status === 429 || code === '429' || code === 'over_request_rate_limit' || errorHas(err, 'rate limit')) {
+      return 'Limite de tentativas atingido. Aguarde alguns minutos e tente novamente.';
+    }
+    if (code === '23505') {
+      return 'J\u00E1 existe um professor cadastrado com este e-mail.';
+    }
+    if (code === '23514' || errorHas(err, 'TEXTO_LONGO')) {
+      return 'Um dos campos ultrapassou o limite m\u00E1ximo de caracteres permitido.';
+    }
+    var MSG = {
+      LOGIN_INVALIDO: 'E-mail ou senha inv\u00E1lidos.',
+      CODIGO_OU_PIN_INVALIDO: 'C\u00F3digo ou PIN incorretos. Confira com seu professor.',
+      PIN_NAO_DEFINIDO: 'Este aluno ainda n\u00E3o tem PIN. Pe\u00E7a ao professor para gerar um.',
+      MUITAS_TENTATIVAS: 'Muitas tentativas erradas. Aguarde 15 minutos e tente de novo.',
+      EMAIL_EM_USO: 'J\u00E1 existe um professor cadastrado com este e-mail.',
+      EMAIL_INVALIDO: 'E-mail inv\u00E1lido.',
+      SENHA_FRACA: 'A senha precisa ter de ' + PASSWORD_MIN_LEN + ' a ' + PASSWORD_MAX_LEN + ' caracteres.',
+      SENHA_LONGA: 'A senha n\u00E3o pode ultrapassar ' + PASSWORD_MAX_LEN + ' caracteres.',
+      RECUPERACAO_INVALIDA: 'E-mail ou chave de recupera\u00E7\u00E3o incorretos.',
+      SENHA_ATUAL_INCORRETA: 'Senha atual incorreta.'
+    };
+    var k;
+    for (k in MSG) {
+      if (MSG.hasOwnProperty(k) && errorHas(err, k)) return MSG[k];
+    }
     if (errorHas(err, 'BANCO_NAO_CONFIGURADO')) return 'Banco de dados indispon\u00EDvel: confira o arquivo config.js e a conex\u00E3o com a internet.';
     if (errorHas(err, 'SESSAO_INVALIDA')) return 'Sua sess\u00E3o expirou. Entre novamente.';
-    if (errorHas(err, 'NOME_INVALIDO')) return 'Nome inv\u00E1lido.';
+    if (errorHas(err, 'NOME_INVALIDO')) return 'O nome precisa ter entre ' + NAME_MIN_LEN + ' e ' + NAME_MAX_LEN + ' caracteres.';
     if (errorHas(err, 'NOTA_INVALIDA')) return 'Nota inv\u00E1lida.';
     if (errorHas(err, 'ALUNO_NAO_ENCONTRADO')) return 'Aluno n\u00E3o encontrado.';
     if (errorHas(err, 'ATIVIDADE_NAO_ENTREGUE')) return 'O aluno ainda n\u00E3o entregou esta atividade.';
     if (!isServerError(err)) return 'Sem conex\u00E3o com o servidor. Verifique a internet e tente de novo.';
-    return 'Erro no servidor: ' + (err.message || 'desconhecido');
+    return 'N\u00E3o foi poss\u00EDvel concluir a opera\u00E7\u00E3o no servidor. Tente novamente em instantes.';
   }
 
+  /* ---------- Sessão, cache local e restauração no boot ---------- */
   function persistCache() {
     writeJsonKey(CACHE_KEY, { students: DB.students, states: DB.states });
   }
@@ -267,7 +341,7 @@
     (data.students || []).forEach(function (s) {
       students[s.code] = {
         code: s.code, name: s.name, email: s.email || '',
-        teacher: s.teacher_email, createdAt: s.created_at
+        teacher: s.teacher_email, createdAt: s.created_at, hasPin: !!s.has_pin
       };
     });
     (data.states || []).forEach(function (r) {
@@ -301,7 +375,8 @@
         role: data.role,
         email: data.teacher ? data.teacher.email : '',
         name: data.teacher ? data.teacher.name : (data.student ? data.student.name : ''),
-        code: data.student ? data.student.code : ''
+        code: data.student ? data.student.code : '',
+        hasRecovery: data.teacher ? !!data.teacher.has_recovery : false
       });
       applyServerPayload(data);
       if (data.role === 'teacher') lastTeacherRefresh = Date.now();
@@ -341,7 +416,36 @@
     }, function () { return false; });
   }
 
-  /* ---------- Fila de gravações (outbox) ---------- */
+  function migrateLegacyStorage() {
+    try {
+      if (localStorage.getItem(MIGRATION_KEY) === '1') return;
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf('diffusion_') === 0 && k.indexOf('diffusion_v2_') !== 0) {
+          localStorage.removeItem(k);
+        }
+      });
+      localStorage.setItem(MIGRATION_KEY, '1');
+    } catch (e) {}
+  }
+
+  function getStudentCode() {
+    return DB.session && DB.session.role === 'student' ? DB.session.code : '';
+  }
+
+  function hasStudentSession() {
+    return !!getStudentCode();
+  }
+
+  function getTeacherEmail() {
+    return DB.session && DB.session.role === 'teacher' ? DB.session.email : '';
+  }
+
+  function hasTeacherSession() {
+    return !!getTeacherEmail();
+  }
+
+
+  /* ---------- Fila de gravações offline (outbox) ---------- */
   function applyLocalOp(local) {
     var k = stateKey(local.code, local.lesson, local.activity);
     if (local.type === 'delete') {
@@ -408,15 +512,11 @@
     }
   }
 
-  /* ---------- API usada pelo restante do sistema ---------- */
+  /* ---------- Consultas em memória, rascunhos e chamadas RPC ---------- */
   function loadStudents() { return DB.students; }
   function getStudent(code) { return DB.students[code] || null; }
   function getStudentName(code) { var s = getStudent(code); return s ? s.name : ''; }
-  function normalizeSearch(t) {
-    t = String(t || '');
-    if (t.normalize) t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return t.toLowerCase().replace(/\s+/g, ' ').trim();
-  }
+
   function getStudentsOfTeacher(email) {
     var map = loadStudents();
     return Object.keys(map).map(function (k) { return map[k]; })
@@ -424,11 +524,52 @@
       .sort(function (a, b) { return a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }); });
   }
 
-  function dbStudentLogin(code) {
-    return dbRpc('student_login', { p_code: code }).then(dbLoadSession);
+  // Logins e contas devolvem { error } em vez de lançar exceção,
+  // para o banco conseguir registrar a tentativa errada (limite de tentativas).
+  function unwrapResult(data) {
+    if (data && data.error) throw { message: data.error, code: 'APP' };
+    return data;
+  }
+  function dbStudentLogin(code, pin) {
+    return dbRpc('student_login', { p_code: code, p_pin: pin }).then(unwrapResult)
+      .then(function (r) { return dbLoadSession(r.token); });
   }
   function dbTeacherLogin(email, password) {
-    return dbRpc('teacher_login', { p_email: email, p_password: password }).then(dbLoadSession);
+    return dbRpc('teacher_login', { p_email: email, p_password: password }).then(unwrapResult)
+      .then(function (r) { return dbLoadSession(r.token); });
+  }
+
+  function dbTeacherSignup(name, email, password) {
+    return dbRpc('teacher_signup', { p_name: name, p_email: email, p_password: password })
+      .then(unwrapResult)
+      .then(function (r) {
+        return dbLoadSession(r.token).then(function () { return r.recovery_key || ''; });
+      });
+  }
+
+  function dbTeacherResetPassword(email, recoveryKey, newPassword) {
+    return dbRpc('teacher_reset_password', { p_email: email, p_recovery_key: recoveryKey, p_new_password: newPassword })
+      .then(unwrapResult)
+      .then(function (r) { return dbLoadSession(r.token).then(function () { return r.recovery_key; }); });
+  }
+  function dbTeacherChangePassword(current, next) {
+    return dbRpc('teacher_change_password', { p_token: DB.session.token, p_current: current, p_new: next })
+      .then(unwrapResult);
+  }
+  function dbTeacherNewRecoveryKey(password) {
+    return dbRpc('teacher_new_recovery_key', { p_token: DB.session.token, p_password: password })
+      .then(unwrapResult)
+      .then(function (r) {
+        DB.session.hasRecovery = true;
+        setSession(DB.session);
+        return r.recovery_key;
+      });
+  }
+  function dbResetStudentPin(code) {
+    return dbRpc('teacher_reset_student_pin', { p_token: DB.session.token, p_code: code }).then(function (r) {
+      if (DB.students[code]) { DB.students[code].hasPin = true; persistCache(); }
+      return r.pin;
+    });
   }
   function dbLogout() {
     var token = DB.session && DB.session.token;
@@ -441,10 +582,10 @@
     }).then(function (s) {
       DB.students[s.code] = {
         code: s.code, name: s.name, email: s.email || '',
-        teacher: s.teacher_email, createdAt: s.created_at
+        teacher: s.teacher_email, createdAt: s.created_at, hasPin: !!s.has_pin
       };
       persistCache();
-      return DB.students[s.code];
+      return { student: DB.students[s.code], pin: s.pin };   // o PIN NÃO é guardado em DB/cache
     });
   }
   // Aluno grava o próprio progresso (os campos do professor são preservados).
@@ -479,191 +620,6 @@
     enqueue('teacher_reopen',
       { p_token: DB.session.token, p_code: code, p_lesson: lessonCode, p_activity: activityId },
       { type: 'delete', code: code, lesson: lessonCode, activity: activityId });
-  }
-
-  /* ==================== PROFESSOR: ROTAS ==================== */
-  var TEACHER_PAGES = {
-    '#/professor':           { view: 'professor',           title: 'Painel do Professor' },
-    '#/professor/cadastrar': { view: 'professor-cadastrar', title: 'Cadastrar novo aluno' },
-    '#/professor/alunos':    { view: 'professor-alunos',    title: 'Meus alunos' },
-    '#/professor/pendentes': { view: 'professor-pendentes', title: 'Corre\u00E7\u00F5es pendentes' },
-    '#/professor/gabaritos': { view: 'professor-gabaritos', title: 'Gabarito do Professor' }
-  };
-  var teacherLessonFilter = 'all';
-  var pendingFocus = '';
-
-  function isTeacherRoute(r) {
-    return r === '#/professor' || r.indexOf('#/professor/') === 0;
-  }
-  function studentBase(code) {
-    return '#/professor/aluno/' + encodeURIComponent(code);
-  }
-  function parseTeacherRoute(r) {
-    if (TEACHER_PAGES[r]) return { page: r };
-    var m = r.match(/^#\/professor\/aluno\/([A-Z0-9-]+)(?:\/unidade\/(\d+)|\/licao\/(\d[A-Z]))?$/);
-    if (!m) return null;
-    if (m[3]) return { page: 'licao', code: m[1], lesson: m[3], unit: parseInt(m[3], 10) };
-    if (m[2]) return { page: 'unidade', code: m[1], unit: parseInt(m[2], 10) };
-    return { page: 'aluno', code: m[1] };
-  }
-
-  function migrateLegacyStorage() {
-    try {
-      if (localStorage.getItem(MIGRATION_KEY) === '1') return;
-      Object.keys(localStorage).forEach(function (k) {
-        if (k.indexOf('diffusion_') === 0 && k.indexOf('diffusion_v2_') !== 0) {
-          localStorage.removeItem(k);
-        }
-      });
-      localStorage.setItem(MIGRATION_KEY, '1');
-    } catch (e) {}
-  }
-
-  function getStudentCode() {
-    return DB.session && DB.session.role === 'student' ? DB.session.code : '';
-  }
-
-  function hasStudentSession() {
-    return !!getStudentCode();
-  }
-
-  function getTeacherEmail() {
-    return DB.session && DB.session.role === 'teacher' ? DB.session.email : '';
-  }
-
-  function hasTeacherSession() {
-    return !!getTeacherEmail();
-  }
-
-  function prefersReducedMotion() {
-    try {
-      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function updateGlobalHeader(canonicalRoute) {
-    var globalHeader = document.getElementById('global-header');
-    var roleBadge = document.getElementById('global-role-badge');
-    var sessionBox = document.getElementById('global-session');
-    var homeLink = globalHeader ? globalHeader.querySelector('.brand-home-link') : null;
-    if (!globalHeader || !sessionBox) return;
-
-    if (canonicalRoute === '#/login') {
-      globalHeader.hidden = true;
-      return;
-    }
-
-    globalHeader.hidden = false;
-    sessionBox.innerHTML = '';
-
-    if (isTeacherRoute(canonicalRoute)) {
-      if (roleBadge) roleBadge.textContent = '\u00C1rea do Professor';
-      if (homeLink) homeLink.href = '#/professor';
-      sessionBox.appendChild(document.createTextNode('Professor: '));
-      var strongTeacher = document.createElement('strong');
-      var tName = DB.session && DB.session.name;
-      strongTeacher.textContent = tName ? tName + ' (' + getTeacherEmail() + ')' : getTeacherEmail();
-      sessionBox.appendChild(strongTeacher);
-      sessionBox.appendChild(document.createTextNode(' '));
-      var logoutT = document.createElement('a');
-      logoutT.href = '#/login';
-      logoutT.className = 'logout-link';
-      logoutT.textContent = 'Sair';
-      sessionBox.appendChild(logoutT);
-      return;
-    }
-
-    if (roleBadge) roleBadge.textContent = '\u00C1rea do Aluno';
-    if (homeLink) homeLink.href = '#/unidades';
-
-    var code = getStudentCode();
-    if (!code) return;
-
-    var knownName = getStudentName(code);
-    if (knownName) {
-      sessionBox.appendChild(document.createTextNode('Aluno: '));
-      var strongName = document.createElement('strong');
-      strongName.textContent = knownName;
-      sessionBox.appendChild(strongName);
-      sessionBox.appendChild(document.createTextNode(' | C\u00F3digo: '));
-    } else {
-      sessionBox.appendChild(document.createTextNode('C\u00F3digo: '));
-    }
-    var strongCode = document.createElement('strong');
-    strongCode.className = 'student-code-display';
-    strongCode.textContent = code;
-    sessionBox.appendChild(strongCode);
-    sessionBox.appendChild(document.createTextNode(' '));
-
-    var logout = document.createElement('a');
-    logout.href = '#/login';
-    logout.className = 'logout-link';
-    logout.textContent = 'Sair';
-    sessionBox.appendChild(logout);
-  }
-
-  function updateBreadcrumb(canonicalRoute) {
-    var nav = document.getElementById('global-breadcrumb');
-    var list = document.getElementById('breadcrumb-list');
-    if (!nav || !list) return;
-
-    if (canonicalRoute === '#/login') {
-      nav.hidden = true;
-      list.innerHTML = '';
-      return;
-    }
-
-    nav.hidden = false;
-    list.innerHTML = '';
-
-    var items = [];
-    if (isTeacherRoute(canonicalRoute)) {
-      var trb = parseTeacherRoute(canonicalRoute) || { page: '#/professor' };
-      if (trb.page === '#/professor') {
-        items.push({ label: 'Painel do Professor', href: null });
-      } else {
-        items.push({ label: 'Painel do Professor', href: '#/professor' });
-        if (TEACHER_PAGES[trb.page]) {
-          items.push({ label: TEACHER_PAGES[trb.page].title, href: null });
-        } else {
-          var sb = studentBase(trb.code);
-          items.push({ label: 'Meus alunos', href: '#/professor/alunos' });
-          items.push({ label: getStudentName(trb.code) || trb.code, href: trb.page === 'aluno' ? null : sb });
-          if (trb.page === 'unidade' || trb.page === 'licao') {
-            items.push({ label: 'Unidade ' + trb.unit, href: trb.page === 'licao' ? sb + '/unidade/' + trb.unit : null });
-          }
-          if (trb.page === 'licao') items.push({ label: trb.lesson, href: null });
-        }
-      }
-    } else if (canonicalRoute === '#/unidades') {
-      items.push({ label: 'Unidades', href: null });
-    } else if (canonicalRoute === '#/assuntos') {
-      items.push({ label: 'Unidades', href: '#/unidades' });
-      items.push({ label: 'Unidade 1', href: null });
-    } else if (canonicalRoute.indexOf('#/licao/') === 0) {
-      var lc = canonicalRoute.slice('#/licao/'.length);
-      items.push({ label: 'Unidades', href: '#/unidades' });
-      items.push({ label: 'Unidade 1', href: '#/assuntos' });
-      items.push({ label: lc, href: null });
-    }
-
-    items.forEach(function (item) {
-      var li = document.createElement('li');
-      if (item.href) {
-        var a = document.createElement('a');
-        a.href = item.href;
-        a.textContent = item.label;
-        li.appendChild(a);
-      } else {
-        var cur = document.createElement('span');
-        cur.setAttribute('aria-current', 'page');
-        cur.textContent = item.label;
-        li.appendChild(cur);
-      }
-      list.appendChild(li);
-    });
   }
 
   function getDraftPrefix(lessonCode) {
@@ -716,65 +672,9 @@
     } catch (e) {}
   }
 
-  function isDebugMode() {
-    var search = (window.location && window.location.search) || '';
-    return /[?&]debug=1(?:&|$)/.test(search);
-  }
 
-  function applyDebugVisibility() {
-    var showReset = isDebugMode();
-    document.querySelectorAll('.reset-all').forEach(function (btn) {
-      btn.hidden = !showReset;
-    });
-  }
-
-
-  /* ==================== FIGURAS ILUSTRATIVAS (<figure class="visual">) ==================== */
-  function initVisualFigures() {
-    document.querySelectorAll('figure.visual[data-src]').forEach(function (fig) {
-      var src = fig.getAttribute('data-src');
-      var alt = fig.getAttribute('data-alt') || '';
-      var icon = fig.getAttribute('data-icon') || '\uD83D\uDDBC\uFE0F';
-      var caption = fig.querySelector('figcaption');
-
-      var ph = document.createElement('div');
-      ph.className = 'visual-placeholder';
-      var iconSpan = document.createElement('span');
-      iconSpan.className = 'visual-placeholder-icon';
-      iconSpan.setAttribute('aria-hidden', 'true');
-      iconSpan.textContent = icon;
-      ph.appendChild(iconSpan);
-
-      var noteSpan = document.createElement('span');
-      noteSpan.className = 'visual-placeholder-note';
-      noteSpan.textContent = alt || 'Ilustra\u00E7\u00E3o de apoio';
-      ph.appendChild(noteSpan);
-
-      if (caption) {
-        fig.insertBefore(ph, caption);
-      } else {
-        fig.appendChild(ph);
-      }
-
-      if (src && typeof window.Image === 'function') {
-        var probe = new window.Image();
-        probe.onload = function () {
-          var img = document.createElement('img');
-          img.src = src;
-          img.alt = alt;
-          if (ph.parentNode === fig) {
-            fig.insertBefore(img, ph);
-            fig.removeChild(ph);
-          }
-        };
-        probe.onerror = function () {};
-        probe.src = src;
-      }
-    });
-  }
-
-
-  /* ==================== COMPONENTE <dialog> (uiAlert / uiConfirm) ==================== */
+  /* ==================== 3. COMPONENTES DE UI (DIÁLOGO, SENHA, CREDENCIAIS & CABEÇALHO) ==================== */
+  /* ---------- Diálogo modal acessível (<dialog>) ---------- */
   var dialogEl = document.getElementById('app-dialog');
   var dialogTitleEl = document.getElementById('app-dialog-title');
   var dialogMsgEl = document.getElementById('app-dialog-msg');
@@ -876,8 +776,359 @@
     });
   }
 
+  /* ---------- Mostrar/ocultar senha e cartões de credenciais ---------- */
+  function resetPasswordTogglesIn(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('.pwd-toggle-btn').forEach(function (btn) {
+      var wrap = btn.parentNode;
+      var inp = wrap ? wrap.querySelector('input') : null;
+      if (inp && inp.type === 'text') inp.type = 'password';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.textContent = 'Mostrar';
+      var lbl = btn.getAttribute('aria-label') || 'Mostrar senha';
+      btn.setAttribute('aria-label', lbl.replace(/^Ocultar\b/, 'Mostrar'));
+    });
+  }
 
-  /* ==================== LEITURA DE VOZ (TTS) & ÁUDIO GRAVADO ==================== */
+  function initPasswordToggles() {
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.pwd-toggle-btn') : null;
+      if (!btn) return;
+      var wrap = btn.parentNode;
+      var inp = wrap ? wrap.querySelector('input') : null;
+      if (!inp) return;
+      var show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.textContent = show ? 'Ocultar' : 'Mostrar';
+      var lbl = btn.getAttribute('aria-label') || 'Mostrar senha';
+      btn.setAttribute('aria-label', show
+        ? lbl.replace(/^Mostrar\b/, 'Ocultar')
+        : lbl.replace(/^Ocultar\b/, 'Mostrar'));
+    });
+    document.addEventListener('reset', function (e) {
+      if (e.target) resetPasswordTogglesIn(e.target);
+    });
+  }
+
+  function studentAccessRows(name, code, pin) {
+    return [['Aluno', name], ['C\u00F3digo', code], ['PIN', pin], ['Site', siteUrl()]];
+  }
+
+  function buildCredentialCard(title, rows, note) {
+    var card = el('div', 'credential-card');
+    card.setAttribute('role', 'region');
+    card.setAttribute('aria-label', title);
+    card.appendChild(el('strong', 'credential-title', title));
+    var dl = el('dl', 'credential-list');
+    rows.forEach(function (r) {
+      dl.appendChild(el('dt', null, r[0]));
+      dl.appendChild(el('dd', 'credential-value', r[1]));
+    });
+    card.appendChild(dl);
+    if (note) card.appendChild(el('p', 'credential-note', note));
+    var text = title + '\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n');
+    var actions = el('div', 'teacher-feedback-actions');
+    var btn = el('button', 'btn-action btn-secondary btn-inline', 'Copiar');
+    btn.type = 'button';
+    var msg = el('span', 'feedback-saved-msg');
+    msg.setAttribute('role', 'status');
+    btn.addEventListener('click', function () {
+      copyText(text).then(function () { msg.textContent = 'Copiado!'; },
+        function () { msg.textContent = 'N\u00E3o foi poss\u00EDvel copiar. Selecione o texto e copie manualmente.'; });
+    });
+    actions.appendChild(btn);
+    actions.appendChild(msg);
+    card.appendChild(actions);
+    return card;
+  }
+
+  /* ---------- Cabeçalho global e trilha de navegação (breadcrumb) ---------- */
+  function updateGlobalHeader(canonicalRoute) {
+    var globalHeader = document.getElementById('global-header');
+    var roleBadge = document.getElementById('global-role-badge');
+    var sessionBox = document.getElementById('global-session');
+    var homeLink = globalHeader ? globalHeader.querySelector('.brand-home-link') : null;
+    if (!globalHeader || !sessionBox) return;
+
+    if (isPublicRoute(canonicalRoute)) {
+      globalHeader.hidden = true;
+      return;
+    }
+
+    globalHeader.hidden = false;
+    sessionBox.innerHTML = '';
+
+    if (isTeacherRoute(canonicalRoute)) {
+      if (roleBadge) roleBadge.textContent = '\u00C1rea do Professor';
+      if (homeLink) homeLink.href = '#/professor';
+      sessionBox.appendChild(document.createTextNode('Professor: '));
+      var strongTeacher = document.createElement('strong');
+      var tName = DB.session && DB.session.name;
+      strongTeacher.textContent = tName ? tName + ' (' + getTeacherEmail() + ')' : getTeacherEmail();
+      sessionBox.appendChild(strongTeacher);
+      sessionBox.appendChild(document.createTextNode(' '));
+      var logoutT = document.createElement('a');
+      logoutT.href = '#/login';
+      logoutT.className = 'logout-link';
+      logoutT.textContent = 'Sair';
+      sessionBox.appendChild(logoutT);
+      return;
+    }
+
+    if (roleBadge) roleBadge.textContent = '\u00C1rea do Aluno';
+    if (homeLink) homeLink.href = '#/unidades';
+
+    var code = getStudentCode();
+    if (!code) return;
+
+    var knownName = getStudentName(code);
+    if (knownName) {
+      sessionBox.appendChild(document.createTextNode('Aluno: '));
+      var strongName = document.createElement('strong');
+      strongName.textContent = knownName;
+      sessionBox.appendChild(strongName);
+      sessionBox.appendChild(document.createTextNode(' | C\u00F3digo: '));
+    } else {
+      sessionBox.appendChild(document.createTextNode('C\u00F3digo: '));
+    }
+    var strongCode = document.createElement('strong');
+    strongCode.className = 'student-code-display';
+    strongCode.textContent = code;
+    sessionBox.appendChild(strongCode);
+    sessionBox.appendChild(document.createTextNode(' '));
+
+    var logout = document.createElement('a');
+    logout.href = '#/login';
+    logout.className = 'logout-link';
+    logout.textContent = 'Sair';
+    sessionBox.appendChild(logout);
+  }
+
+  function updateBreadcrumb(canonicalRoute) {
+    var nav = document.getElementById('global-breadcrumb');
+    var list = document.getElementById('breadcrumb-list');
+    if (!nav || !list) return;
+
+    if (isPublicRoute(canonicalRoute)) {
+      nav.hidden = true;
+      list.innerHTML = '';
+      return;
+    }
+
+    nav.hidden = false;
+    list.innerHTML = '';
+
+    var items = [];
+    if (isTeacherRoute(canonicalRoute)) {
+      var trb = parseTeacherRoute(canonicalRoute) || { page: '#/professor' };
+      if (trb.page === '#/professor') {
+        items.push({ label: 'Painel do Professor', href: null });
+      } else {
+        items.push({ label: 'Painel do Professor', href: '#/professor' });
+        if (TEACHER_PAGES[trb.page]) {
+          items.push({ label: TEACHER_PAGES[trb.page].title, href: null });
+        } else {
+          var studentHref = studentBase(trb.code);
+          items.push({ label: 'Meus alunos', href: '#/professor/alunos' });
+          items.push({ label: getStudentName(trb.code) || trb.code, href: trb.page === 'aluno' ? null : studentHref });
+          if (trb.page === 'unidade' || trb.page === 'licao') {
+            items.push({ label: 'Unidade ' + trb.unit, href: trb.page === 'licao' ? studentHref + '/unidade/' + trb.unit : null });
+          }
+          if (trb.page === 'licao') items.push({ label: trb.lesson, href: null });
+        }
+      }
+    } else if (canonicalRoute === '#/unidades') {
+      items.push({ label: 'Unidades', href: null });
+    } else if (canonicalRoute === '#/assuntos') {
+      items.push({ label: 'Unidades', href: '#/unidades' });
+      items.push({ label: 'Unidade 1', href: null });
+    } else if (canonicalRoute.indexOf('#/licao/') === 0) {
+      var lc = canonicalRoute.slice('#/licao/'.length);
+      items.push({ label: 'Unidades', href: '#/unidades' });
+      items.push({ label: 'Unidade 1', href: '#/assuntos' });
+      items.push({ label: lc, href: null });
+    }
+
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      if (item.href) {
+        var a = document.createElement('a');
+        a.href = item.href;
+        a.textContent = item.label;
+        li.appendChild(a);
+      } else {
+        var cur = document.createElement('span');
+        cur.setAttribute('aria-current', 'page');
+        cur.textContent = item.label;
+        li.appendChild(cur);
+      }
+      list.appendChild(li);
+    });
+  }
+
+
+  /* ==================== 4. MÍDIA & ACESSIBILIDADE (SELECTS, FIGURAS, TTS & GRAVAÇÃO) ==================== */
+  /* ---------- Dicionário de <select data-opts>, rótulos ARIA e figuras ---------- */
+  function populateSelectOptions() {
+    document.querySelectorAll('select[data-opts]').forEach(function (sel) {
+      var list = OPT_LISTS[sel.getAttribute('data-opts')];
+      if (!list) return;
+      sel.innerHTML = '';
+      var placeholder = document.createElement('option');
+      placeholder.value = '';
+      placeholder.textContent = '\u2014';
+      sel.appendChild(placeholder);
+      list.forEach(function (item) {
+        var opt = document.createElement('option');
+        opt.setAttribute('lang', 'en');
+        if (Array.isArray(item)) {
+          opt.value = item[0];
+          opt.textContent = item[1];
+        } else {
+          opt.value = item;
+          opt.textContent = item;
+        }
+        sel.appendChild(opt);
+      });
+    });
+
+    // Marcar lang="en" também nas <option> não vazias estáticas (ex.: 1C.10 Parte A)
+    document.querySelectorAll('.activity-panel select option').forEach(function (opt) {
+      if (opt.value && !opt.getAttribute('lang')) {
+        opt.setAttribute('lang', 'en');
+      }
+    });
+  }
+
+  function extractCleanContext(containerEl, targetQ) {
+    if (!containerEl) return '';
+    var parts = [];
+    function walk(node) {
+      if (node === targetQ) {
+        parts.push('___');
+        return;
+      }
+      if (node.nodeType === 3) {
+        parts.push(node.textContent);
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      if (node.classList && (node.classList.contains('listen-btn') || node.classList.contains('fb'))) {
+        return;
+      }
+      if (node.classList && node.classList.contains('q') && node !== targetQ) {
+        parts.push('___');
+        return;
+      }
+      for (var i = 0; i < node.children.length; i++) {
+        walk(node.children[i]);
+      }
+    }
+    walk(containerEl);
+    var text = parts.join(' ').replace(/\s+/g, ' ').trim();
+    if (text.length > 90) {
+      text = text.slice(0, 87).trim() + '...';
+    }
+    return text;
+  }
+
+  function assignDescriptiveAriaLabels() {
+    var usedLabels = {};
+    document.querySelectorAll('.activity-panel').forEach(function (panel) {
+      var rawAct = panel.getAttribute('data-activity') || '';
+      var actLabel = rawAct.replace('-', '.');
+
+      panel.querySelectorAll('.ex').forEach(function (exEl, exIdx) {
+        var titleEl = exEl.querySelector('.ex-title');
+        var partLabel = titleEl ? titleEl.textContent.replace(/\s+/g, ' ').trim() : ('Parte ' + (exIdx + 1));
+        var exQs = exEl.querySelectorAll('.q');
+
+        exQs.forEach(function (q, qIdx) {
+          var existing = q.getAttribute('aria-label');
+          var qType = q.getAttribute('data-type');
+          if (qType === 'radio' || qType === 'stress' || qType === 'multi') {
+            if (!q.getAttribute('role')) q.setAttribute('role', 'group');
+          }
+
+          if (existing && existing !== 'resposta') {
+            // Preserva rótulos já específicos (ex.: "País da Hana", "First name"), garantindo unicidade por atividade
+            var prefixed = actLabel + ' \u2014 ' + existing;
+            if (!usedLabels[prefixed]) {
+              q.setAttribute('aria-label', prefixed);
+              usedLabels[prefixed] = 1;
+              return;
+            }
+          }
+
+          var row = q.closest ? (q.closest('li') || q.closest('tr') || q.closest('.word-row') || q.closest('.sent-row')) : null;
+          var ctx = extractCleanContext(row, q);
+          if ((qType === 'stress' || qType === 'multi') && (!ctx || ctx === '___')) {
+            ctx = Array.prototype.map.call(q.querySelectorAll('.chip'), function (c) {
+              return c.textContent.trim();
+            }).join(' ');
+          }
+
+          var label = actLabel + ' ' + partLabel + ', quest\u00E3o ' + (qIdx + 1);
+          if (ctx) {
+            label += ': ' + ctx;
+          }
+          if (usedLabels[label]) {
+            usedLabels[label]++;
+            label += ' (item ' + usedLabels[label] + ')';
+          } else {
+            usedLabels[label] = 1;
+          }
+          q.setAttribute('aria-label', label);
+        });
+      });
+    });
+  }
+
+  function initVisualFigures() {
+    document.querySelectorAll('figure.visual[data-src]').forEach(function (fig) {
+      var src = fig.getAttribute('data-src');
+      var alt = fig.getAttribute('data-alt') || '';
+      var icon = fig.getAttribute('data-icon') || '\uD83D\uDDBC\uFE0F';
+      var caption = fig.querySelector('figcaption');
+
+      var ph = document.createElement('div');
+      ph.className = 'visual-placeholder';
+      var iconSpan = document.createElement('span');
+      iconSpan.className = 'visual-placeholder-icon';
+      iconSpan.setAttribute('aria-hidden', 'true');
+      iconSpan.textContent = icon;
+      ph.appendChild(iconSpan);
+
+      var noteSpan = document.createElement('span');
+      noteSpan.className = 'visual-placeholder-note';
+      noteSpan.textContent = alt || 'Ilustra\u00E7\u00E3o de apoio';
+      ph.appendChild(noteSpan);
+
+      if (caption) {
+        fig.insertBefore(ph, caption);
+      } else {
+        fig.appendChild(ph);
+      }
+
+      if (src && typeof window.Image === 'function') {
+        var probe = new window.Image();
+        probe.onload = function () {
+          var img = document.createElement('img');
+          img.src = src;
+          img.alt = alt;
+          if (ph.parentNode === fig) {
+            fig.insertBefore(img, ph);
+            fig.removeChild(ph);
+          }
+        };
+        probe.onerror = function () {};
+        probe.src = src;
+      }
+    });
+  }
+
+  /* ---------- Leitura de voz (TTS) e áudio gravado ---------- */
   var ttsOk = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
   var speechSynthesis = ttsOk ? window.speechSynthesis : null;
   var SpeechSynthesisUtterance = ttsOk ? window.SpeechSynthesisUtterance : null;
@@ -989,8 +1240,7 @@
     }
   });
 
-
-  /* ==================== GRAVAÇÃO DE FALA NO SPEAKING (MediaRecorder) ==================== */
+  /* ---------- Gravação de fala no Speaking (MediaRecorder) ---------- */
   var activeRecorderStop = null;
 
   function stopActiveRecording() {
@@ -1136,7 +1386,10 @@
   }
 
 
-  /* ==================== NORMALIZAÇÃO & CONTROLES DE QUESTÃO ==================== */
+  /* ==================== 5. MOTOR DE LIÇÕES & ATIVIDADES DO ALUNO ==================== */
+  var lessonControllers = {};
+
+  /* ---------- Normalização e controles de questão ---------- */
   function norm(t, cs, punct) {
     t = (t || '').replace(/[\u2018\u2019`\u00B4]/g, "'").replace(/\s+/g, ' ').trim();
     if (!punct) {
@@ -1225,18 +1478,7 @@
     }
   });
 
-
-  /* ==================== MOTOR DAS LIÇÕES & PROGRESSO DE UNIDADES ==================== */
-  var lessonControllers = {};
-  var UNITS_META = [
-    { num: 1, btnId: 'box-u1', lessons: ['1A', '1B', '1C'] },
-    { num: 2, btnId: 'box-u2', lessons: [] },
-    { num: 3, btnId: 'box-u3', lessons: [] },
-    { num: 4, btnId: 'box-u4', lessons: [] },
-    { num: 5, btnId: 'box-u5', lessons: [] },
-    { num: 6, btnId: 'box-u6', lessons: [] }
-  ];
-
+  /* ---------- Progresso das unidades e assuntos ---------- */
   function countCompletedInLesson(lessonCode, studentCode) {
     var ctrl = lessonControllers[lessonCode];
     if (!ctrl) return { done: 0, total: 0 };
@@ -1417,6 +1659,7 @@
     resultBox.hidden = false;
   }
 
+  /* ---------- Inicializador de lição (1A, 1B, 1C) ---------- */
   function initLesson(sectionEl, lessonCode) {
     var filterButtons = sectionEl.querySelectorAll('[data-filter-skill]');
     var cards = sectionEl.querySelectorAll('.activity-card');
@@ -1518,6 +1761,19 @@
       var done = false;
       var checkedOnce = false;
       var draftTimer = null;
+
+      qs.forEach(function (q) {
+        var qType = q.getAttribute('data-type');
+        if (qType === 'textarea') {
+          var tMax = parseInt(q.getAttribute('maxlength'), 10) || OPEN_ANSWER_MAX_LEN;
+          q.setAttribute('maxlength', String(tMax));
+          attachCharCounter(q, tMax);
+        } else if (qType === 'text') {
+          var iMax = parseInt(q.getAttribute('maxlength'), 10) || SHORT_ANSWER_MAX_LEN;
+          q.setAttribute('maxlength', String(iMax));
+          if (iMax > 500) attachCharCounter(q, iMax);
+        }
+      });
 
       function refreshToggle() {
         var open = card.classList.contains('open');
@@ -1734,6 +1990,12 @@
         return okCount;
       }
 
+      function syncCharCounters() {
+        qs.forEach(function (q) {
+          if (typeof q._syncCharCounter === 'function') q._syncCharCounter();
+        });
+      }
+
       function syncPanel() {
         clearFeedbackAndUnlock();
         var saved = loadActivityState(lessonCode, id);
@@ -1741,6 +2003,7 @@
           checkedOnce = !!saved.checked;
           qs.forEach(function (q, i) { setVal(q, (saved.vals && saved.vals[i]) || ''); });
           checks.forEach(function (c, i) { c.checked = !!(saved.checks && saved.checks[i]); });
+          syncCharCounters();
           finish(saved);
           return;
         }
@@ -1753,18 +2016,42 @@
           qs.forEach(function (q, i) { setVal(q, (draft.vals && draft.vals[i]) || ''); });
           checks.forEach(function (c, i) { c.checked = !!(draft.checks && draft.checks[i]); });
         }
+        syncCharCounters();
         refreshPracticeSubmitState();
+      }
+
+      function findOverLimitQuestion() {
+        var bad = null;
+        qs.forEach(function (q) {
+          if (bad) return;
+          var qType = q.getAttribute('data-type');
+          if (qType !== 'text' && qType !== 'textarea') return;
+          var maxL = parseInt(q.getAttribute('maxlength'), 10) ||
+            (qType === 'textarea' ? OPEN_ANSWER_MAX_LEN : SHORT_ANSWER_MAX_LEN);
+          var trimmed = getVal(q).trim();
+          if (trimmed.length > maxL) {
+            bad = { el: q, max: maxL };
+          }
+        });
+        return bad;
       }
 
       submitBtn.addEventListener('click', function () {
         if (locked || done) return;
+
+        var over = findOverLimitQuestion();
+        if (over) {
+          uiAlert('Uma das respostas ultrapassou o limite m\u00E1ximo de ' + formatCharNum(over.max) + ' caracteres. Reduza o texto antes de enviar.');
+          if (over.el && typeof over.el.focus === 'function') over.el.focus();
+          return;
+        }
 
         if (mode === 'practice') {
           var anyChecked = Array.prototype.some.call(checks, function (c) { return c.checked; });
           if (!anyChecked) return;
           var practiceState = {
             done: true,
-            vals: Array.prototype.map.call(qs, getVal),
+            vals: Array.prototype.map.call(qs, function (q) { return getVal(q).trim(); }),
             checks: Array.prototype.map.call(checks, function (c) { return c.checked; }),
             submittedAt: new Date().toISOString()
           };
@@ -1801,7 +2088,7 @@
           if (!confirmed || locked || done) return;
           if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
           removeDraftState(lessonCode, id);
-          var valsSnapshot = Array.prototype.map.call(qs, getVal);
+          var valsSnapshot = Array.prototype.map.call(qs, function (q) { return getVal(q).trim(); });
           var checksSnapshot = Array.prototype.map.call(checks, function (c) { return c.checked; });
           var state = {
             done: true,
@@ -1870,7 +2157,12 @@
   }
 
 
-  /* ==================== PAINEL DO PROFESSOR (#/professor) ==================== */
+  /* ==================== 6. PAINEL DO PROFESSOR (ALUNOS, PROGRESSO & CORREÇÕES) ==================== */
+  var teacherLessonFilter = 'all';
+  var pendingFocus = '';
+  var revealedPin = null;   // { code, pin } — só em memória, some ao sair da página do aluno
+
+  /* ---------- Apuração de notas e progresso do aluno ---------- */
   function computeSavedGradedScore(lessonCode, activityId, savedState) {
     if (typeof savedState.score === 'number' && typeof savedState.total === 'number') {
       return { score: savedState.score, total: savedState.total };
@@ -1892,22 +2184,6 @@
     });
     return { score: ok, total: handler.qs.length };
   }
-
-  var LESSON_ORDER = ['1A', '1B', '1C'];
-  var SKILL_LABELS = { reading: 'Reading', writing: 'Writing', speaking: 'Speaking', listening: 'Listening' };
-  var MODE_LABELS = { graded: 'Avaliada', open: 'Produ\u00E7\u00E3o escrita', practice: 'Pr\u00E1tica em aula' };
-
-  function el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text != null) e.textContent = text;
-    return e;
-  }
-  function formatDate(iso) {
-    var d = iso ? new Date(iso) : null;
-    return d && !isNaN(d.getTime()) ? d.toLocaleDateString('pt-BR') : '\u2014';
-  }
-  function pctOf(sc) { return sc.total ? Math.round(sc.score / sc.total * 100) : 0; }
 
   function isAnswerCorrect(q, val) {
     var cs = q.getAttribute('data-cs') === '1';
@@ -1964,7 +2240,7 @@
     return p;
   }
 
-  /* ---------- Lista de alunos ---------- */
+  /* ---------- Lista de alunos, blocos e pendências ---------- */
   function renderTeacherStudentList() {
     var listEl = document.getElementById('teacher-student-list');
     if (!listEl) return;
@@ -1972,7 +2248,7 @@
     var infoEl = document.getElementById('student-search-info');
     var countEl = document.getElementById('student-count');
     var all = getStudentsOfTeacher(getTeacherEmail());
-    var rawQ = searchEl ? searchEl.value.trim() : '';
+    var rawQ = searchEl ? searchEl.value.trim().slice(0, SEARCH_MAX_LEN) : '';
     var q = normalizeSearch(rawQ);
     var filtered = all.filter(function (s) {
       return !q || normalizeSearch(s.name).indexOf(q) > -1 || normalizeSearch(s.code).indexOf(q) > -1;
@@ -2012,6 +2288,7 @@
       track.appendChild(fill);
       side.appendChild(track);
       if (p.pending > 0) side.appendChild(el('span', 'tag tag-pending', p.pending + ' a corrigir'));
+      if (!s.hasPin) side.appendChild(el('span', 'tag tag-pending', 'Sem PIN'));
       a.appendChild(side);
       var li = el('li');
       li.appendChild(a);
@@ -2049,12 +2326,19 @@
     if (tr.page === '#/professor') renderTeacherHub();
     else if (tr.page === '#/professor/alunos') renderTeacherStudentList();
     else if (tr.page === '#/professor/pendentes') renderPendingPage();
+    else if (tr.page === '#/professor/conta') renderTeacherAccount();
+    else if (tr.page === '#/professor/cadastrar') {
+      var cred = document.getElementById('new-student-credentials');
+      var st = document.getElementById('new-student-status');
+      if (cred) { cred.innerHTML = ''; cred.hidden = true; }
+      if (st) st.textContent = '';
+    }
     else if (tr.page === 'aluno') renderStudentHome(tr.code);
     else if (tr.page === 'unidade') renderStudentUnit(tr.code, tr.unit);
     else if (tr.page === 'licao') renderStudentLesson(tr.code, tr.lesson, false);
   }
 
-  /* ---------- Painel (4 blocos) ---------- */
+  /* ---------- Painel (5 blocos) ---------- */
   function collectPendingItems(email) {
     var out = [];
     getStudentsOfTeacher(email).forEach(function (s) {
@@ -2092,6 +2376,18 @@
     box.appendChild(buildBlock({ label: 'Material', badgeText: 'Consulta',
       name: 'Gabarito do Professor', topics: 'Respostas de apoio para atividades em aula',
       footer: 'Abrir gabaritos', href: '#/professor/gabaritos' }));
+    var hasRec = !!(DB.session && DB.session.hasRecovery);
+    box.appendChild(buildBlock({ label: 'Conta', status: hasRec ? 'done' : 'progress',
+      badgeText: hasRec ? 'Protegida' : '\u26A0 Configurar',
+      name: 'Minha conta', topics: 'Senha e chave de recupera\u00E7\u00E3o',
+      footer: hasRec ? 'Trocar senha ou gerar nova chave' : 'Gere sua chave de recupera\u00E7\u00E3o',
+      href: '#/professor/conta' }));
+    var alertEl = document.getElementById('teacher-hub-alert');
+    if (alertEl) {
+      alertEl.textContent = hasRec ? '' :
+        'Sua conta ainda n\u00E3o tem chave de recupera\u00E7\u00E3o. Sem ela, n\u00E3o \u00E9 poss\u00EDvel recuperar a senha. Abra "Minha conta" para gerar a chave e trocar a senha.';
+      alertEl.hidden = hasRec;
+    }
   }
 
   /* ---------- Correções pendentes ---------- */
@@ -2126,7 +2422,7 @@
     });
   }
 
-  /* ---------- Resumo do aluno (reaproveitado) ---------- */
+  /* ---------- Visão individual do aluno e correções ---------- */
   function buildStudentSummary(s, p) {
     var wrap = el('div');
     wrap.appendChild(el('p', 'professor-lead',
@@ -2171,6 +2467,43 @@
   }
 
   /* ---------- Aluno: blocos das unidades ---------- */
+  function buildStudentAccessBox(s) {
+    var sec = el('section', 'topic-box mb-14');
+    sec.appendChild(el('h2', 'teacher-box-h2', 'Acesso do aluno'));
+    var body = el('div', 'topic-body');
+    var state = el('p', s.hasPin ? 'ex-instr' : 'warn-box',
+      'C\u00F3digo: ' + s.code + ' \u2022 PIN: ' +
+      (s.hasPin ? 'definido (oculto por seguran\u00E7a)' : 'N\u00C3O definido \u2014 o aluno n\u00E3o consegue entrar'));
+    body.appendChild(state);
+    var btn = el('button', 'btn-action btn-primary btn-inline', s.hasPin ? 'Gerar novo PIN' : 'Gerar PIN');
+    btn.type = 'button';
+    body.appendChild(btn);
+    var out = el('div', 'credential-wrap');
+    if (revealedPin && revealedPin.code === s.code) {
+      out.appendChild(buildCredentialCard('Diffusion \u2014 acesso do aluno',
+        studentAccessRows(s.name, s.code, revealedPin.pin), 'Copie ou anote agora: o PIN n\u00E3o ser\u00E1 mostrado de novo.'));
+    }
+    body.appendChild(out);
+    btn.addEventListener('click', function () {
+      var ask = s.hasPin
+        ? uiConfirm('Gerar um novo PIN para ' + s.name + '? O PIN atual deixar\u00E1 de funcionar e o aluno ser\u00E1 desconectado.')
+        : Promise.resolve(true);
+      ask.then(function (ok) {
+        if (!ok) return;
+        btn.disabled = true;
+        dbResetStudentPin(s.code).then(function (pin) {
+          revealedPin = { code: s.code, pin: pin };
+          renderStudentHome(s.code);
+        }, function (err) {
+          uiAlert('N\u00E3o foi poss\u00EDvel gerar o PIN. ' + friendlyDbError(err));
+          btn.disabled = false;
+        });
+      });
+    });
+    sec.appendChild(body);
+    return sec;
+  }
+
   function renderStudentHome(code) {
     var s = getStudent(code);
     var box = document.getElementById('student-home');
@@ -2180,6 +2513,7 @@
     box.innerHTML = '';
     var p = getStudentProgress(code);
     box.appendChild(buildStudentSummary(s, p));
+    box.appendChild(buildStudentAccessBox(s));
     box.appendChild(el('h2', 'section-title mt-4', 'Unidades do curso'));
     var grid = el('div', 'units-grid-6');
     getUnitsStatusFor(code).forEach(function (u) {
@@ -2455,9 +2789,11 @@
     var lbl = el('label', 'teacher-feedback-label', 'Coment\u00E1rio e corre\u00E7\u00E3o para o aluno:');
     lbl.setAttribute('for', 'fb-' + uid);
     var ta = el('textarea', 'teacher-feedback-input');
-    ta.id = 'fb-' + uid; ta.rows = 3; ta.value = st.feedback || '';
+    ta.id = 'fb-' + uid; ta.rows = 3; ta.setAttribute('maxlength', String(FEEDBACK_MAX_LEN));
+    ta.value = st.feedback || '';
     ta.placeholder = 'Escreva elogios, corre\u00E7\u00F5es e sugest\u00F5es...';
     box.appendChild(lbl); box.appendChild(ta);
+    attachCharCounter(ta, FEEDBACK_MAX_LEN);
 
     var actions = el('div', 'teacher-feedback-actions');
     var saveBtn = el('button', 'btn-action btn-primary', item.mode === 'practice' ? 'Confirmar pr\u00E1tica e salvar' : 'Salvar corre\u00E7\u00E3o');
@@ -2471,6 +2807,11 @@
 
     saveBtn.addEventListener('click', function () {
       var fb = ta.value.trim();
+      if (fb.length > FEEDBACK_MAX_LEN) {
+        uiAlert('O coment\u00E1rio pode ter no m\u00E1ximo ' + formatCharNum(FEEDBACK_MAX_LEN) + ' caracteres.');
+        ta.focus();
+        return;
+      }
       if (item.mode === 'open' && !fb) { uiAlert('Escreva um coment\u00E1rio antes de devolver a corre\u00E7\u00E3o.'); return; }
       var review = { feedback: fb || null, reviewedAt: new Date().toISOString() };
       if (scoreInput) {
@@ -2509,7 +2850,7 @@
     return box;
   }
 
-  /* ---------- Cadastro + busca ---------- */
+  /* ---------- Cadastro de aluno, busca e Minha conta ---------- */
   function initTeacherArea() {
     document.addEventListener('click', function (e) {
       var blk = e.target.closest ? e.target.closest('[data-teacher-href]') : null;
@@ -2528,10 +2869,12 @@
     };
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var name = nameEl.value.replace(/\s+/g, ' ').trim();
-      var email = emailEl.value.trim().toLowerCase();
-      if (name.length < 3) { setMsg('Informe o nome completo do aluno.', true); nameEl.focus(); return; }
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg('E-mail inv\u00E1lido.', true); emailEl.focus(); return; }
+      var nameCheck = validateNameInput(nameEl.value, 'Informe o nome completo do aluno.');
+      if (nameCheck.error) { setMsg(nameCheck.error, true); nameEl.focus(); return; }
+      var emailCheck = validateEmailInput(emailEl.value, true);
+      if (emailCheck.error) { setMsg(emailCheck.error, true); emailEl.focus(); return; }
+      var name = nameCheck.value;
+      var email = emailCheck.value;
       var teacher = getTeacherEmail();
       var dup = getStudentsOfTeacher(teacher).some(function (s) { return normalizeSearch(s.name) === normalizeSearch(name); });
       var go = dup ? uiConfirm('J\u00E1 existe um aluno chamado "' + name + '". Cadastrar mesmo assim?') : Promise.resolve(true);
@@ -2540,14 +2883,19 @@
         var submitBtn = form.querySelector('button[type="submit"]');
         if (submitBtn) submitBtn.disabled = true;
         setMsg('Cadastrando...', false);
-        dbCreateStudent(name, email).then(function (created) {
-          var code = created.code;
+        dbCreateStudent(name, email).then(function (res) {
+          var code = res.student.code;
           form.reset();
-          setMsg(name + ' cadastrado(a)! C\u00F3digo de acesso do aluno: ' + code, false);
-          statusEl.appendChild(document.createTextNode(' '));
+          setMsg(name + ' cadastrado(a)!', false);
+          var box = document.getElementById('new-student-credentials');
+          box.innerHTML = '';
+          box.appendChild(buildCredentialCard('Diffusion \u2014 acesso do aluno',
+            studentAccessRows(name, code, res.pin),
+            'Copie ou anote agora: por seguran\u00E7a, o PIN n\u00E3o ser\u00E1 mostrado de novo. Se o aluno esquecer, gere um novo PIN na p\u00E1gina dele.'));
           var goLink = el('a', 'form-msg-link', 'Abrir p\u00E1gina do aluno \u2192');
           goLink.href = studentBase(code);
-          statusEl.appendChild(goLink);
+          box.appendChild(goLink);
+          box.hidden = false;
           renderTeacherStudentList();
         }, function (err) {
           setMsg('N\u00E3o foi poss\u00EDvel cadastrar. ' + friendlyDbError(err), true);
@@ -2558,8 +2906,187 @@
     });
   }
 
+  function renderTeacherAccount() {
+    var info = document.getElementById('account-info');
+    var state = document.getElementById('recovery-state');
+    var out = document.getElementById('recovery-key-output');
+    var f1 = document.getElementById('change-password-form');
+    var f2 = document.getElementById('recovery-key-form');
+    if (info) info.textContent = ((DB.session && DB.session.name) || '') + ' \u2022 ' + getTeacherEmail();
+    if (state) state.textContent = (DB.session && DB.session.hasRecovery)
+      ? 'Situa\u00E7\u00E3o: chave de recupera\u00E7\u00E3o configurada.'
+      : 'Situa\u00E7\u00E3o: SEM chave de recupera\u00E7\u00E3o. Gere uma agora.';
+    if (out) { out.innerHTML = ''; out.hidden = true; }
+    if (f1) { f1.reset(); resetPasswordTogglesIn(f1); }
+    if (f2) { f2.reset(); resetPasswordTogglesIn(f2); }
+    ['cp-status', 'rk-status'].forEach(function (id) {
+      var x = document.getElementById(id);
+      if (x) { x.textContent = ''; x.className = 'form-msg'; }
+    });
+  }
+  function setFormMsg(id, text, isError) {
+    var x = document.getElementById(id);
+    if (!x) return;
+    x.textContent = text;
+    x.className = 'form-msg' + (isError ? ' form-msg-error' : '');
+  }
+  function initAccountForms() {
+    var f1 = document.getElementById('change-password-form');
+    if (f1) f1.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var cur = document.getElementById('cp-current').value;
+      var p1 = document.getElementById('cp-new').value;
+      var p2 = document.getElementById('cp-new2').value;
+      var curErr = validatePasswordInput(cur, false, 'Informe a senha atual.');
+      if (curErr) return setFormMsg('cp-status', curErr, true);
+      var newErr = validatePasswordInput(p1, true, 'Informe a nova senha.');
+      if (newErr) return setFormMsg('cp-status', newErr, true);
+      var new2Err = validatePasswordInput(p2, false, 'Confirme a nova senha.');
+      if (new2Err) return setFormMsg('cp-status', new2Err, true);
+      if (p1 !== p2) return setFormMsg('cp-status', 'As senhas n\u00E3o coincidem.', true);
+      var btn = f1.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      dbTeacherChangePassword(cur, p1).then(function () {
+        f1.reset();
+        resetPasswordTogglesIn(f1);
+        setFormMsg('cp-status', 'Senha alterada! Outros aparelhos conectados foram desconectados.', false);
+      }, function (err) {
+        setFormMsg('cp-status', friendlyDbError(err), true);
+      }).then(function () { btn.disabled = false; });
+    });
 
-  /* ==================== LOGIN, SESSÃO, UNIDADES & ASSUNTOS ==================== */
+    var f2 = document.getElementById('recovery-key-form');
+    if (f2) f2.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var pwd = document.getElementById('rk-password').value;
+      var pwdErr = validatePasswordInput(pwd, false, 'Confirme sua senha.');
+      if (pwdErr) return setFormMsg('rk-status', pwdErr, true);
+      var go = DB.session.hasRecovery
+        ? uiConfirm('Gerar uma nova chave? A chave atual deixar\u00E1 de funcionar.')
+        : Promise.resolve(true);
+      go.then(function (ok) {
+        if (!ok) return;
+        var btn = f2.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        dbTeacherNewRecoveryKey(pwd).then(function (key) {
+          f2.reset();
+          resetPasswordTogglesIn(f2);
+          setFormMsg('rk-status', 'Nova chave gerada.', false);
+          var st = document.getElementById('recovery-state');
+          if (st) st.textContent = 'Situa\u00E7\u00E3o: chave de recupera\u00E7\u00E3o configurada.';
+          var out = document.getElementById('recovery-key-output');
+          out.innerHTML = '';
+          out.appendChild(buildCredentialCard('Diffusion \u2014 chave de recupera\u00E7\u00E3o',
+            [['E-mail', getTeacherEmail()], ['Chave', key]],
+            'Guarde esta chave em local seguro. Ela n\u00E3o ser\u00E1 mostrada de novo.'));
+          out.hidden = false;
+        }, function (err) {
+          setFormMsg('rk-status', friendlyDbError(err), true);
+        }).then(function () { btn.disabled = false; });
+      });
+    });
+  }
+
+
+  /* ==================== 7. AUTENTICAÇÃO & ROTEAMENTO SPA POR HASH ==================== */
+  /* ---------- Telas de login, cadastro de professor, recuperação e saída ---------- */
+  function showAuthMsg(id, text) {
+    var box = document.getElementById(id);
+    if (!box) return;
+    box.textContent = text;
+    box.hidden = !text;
+  }
+  function resetAuthPage(route) {
+    var isSignup = route === '#/cadastro-professor';
+    var form = document.getElementById(isSignup ? 'signup-form' : 'reset-password-form');
+    var result = document.getElementById(isSignup ? 'signup-result' : 'reset-result');
+    if (form) { form.reset(); resetPasswordTogglesIn(form); form.hidden = false; }
+    if (result) { result.innerHTML = ''; result.hidden = true; }
+    showAuthMsg(isSignup ? 'signup-status' : 'reset-status', '');
+  }
+  // Mostra a chave uma única vez e só libera o painel depois que o professor confirmar que anotou
+  function showRecoveryResult(form, result, key, intro) {
+    form.hidden = true;
+    result.innerHTML = '';
+    result.appendChild(el('p', 'field-note', intro));
+    result.appendChild(buildCredentialCard('Diffusion \u2014 chave de recupera\u00E7\u00E3o',
+      [['E-mail', getTeacherEmail()], ['Chave', key]],
+      'Guarde esta chave em local seguro (ex.: gerenciador de senhas). Ela n\u00E3o ser\u00E1 mostrada de novo.'));
+    var lbl = el('label', 'auth-check');
+    var chk = document.createElement('input');
+    chk.type = 'checkbox';
+    lbl.appendChild(chk);
+    lbl.appendChild(document.createTextNode('Guardei minha chave de recupera\u00E7\u00E3o em local seguro.'));
+    result.appendChild(lbl);
+    var go = el('button', 'submit-btn', 'Ir para o painel');
+    go.type = 'button';
+    go.disabled = true;
+    chk.addEventListener('change', function () { go.disabled = !chk.checked; });
+    go.addEventListener('click', function () { window.location.hash = '#/professor'; });
+    result.appendChild(go);
+    result.hidden = false;
+    chk.focus();
+  }
+
+  function initAuthPages() {
+    var su = document.getElementById('signup-form');
+    if (su) su.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nameCheck = validateNameInput(document.getElementById('signup-name').value, 'Informe seu nome completo.');
+      if (nameCheck.error) return showAuthMsg('signup-status', nameCheck.error);
+      var emailCheck = validateEmailInput(document.getElementById('signup-email').value, false);
+      if (emailCheck.error) return showAuthMsg('signup-status', emailCheck.error);
+      var p1 = document.getElementById('signup-password').value;
+      var p2 = document.getElementById('signup-password2').value;
+      var pwdErr = validatePasswordInput(p1, true, 'Informe uma senha.');
+      if (pwdErr) return showAuthMsg('signup-status', pwdErr);
+      var pwd2Err = validatePasswordInput(p2, false, 'Confirme sua senha.');
+      if (pwd2Err) return showAuthMsg('signup-status', pwd2Err);
+      if (p1 !== p2) return showAuthMsg('signup-status', 'As senhas n\u00E3o coincidem.');
+      var btn = su.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      showAuthMsg('signup-status', 'Criando conta...');
+      if (DB.session) dbLogout();
+      dbTeacherSignup(nameCheck.value, emailCheck.value, p1).then(function (recoveryKey) {
+        showAuthMsg('signup-status', '');
+        resetPasswordTogglesIn(su);
+        showRecoveryResult(su, document.getElementById('signup-result'), recoveryKey,
+          'Conta criada! Esta \u00E9 a sua chave de recupera\u00E7\u00E3o, para usar se esquecer a senha.');
+      }, function (err) {
+        showAuthMsg('signup-status', friendlyDbError(err));
+      }).then(function () { btn.disabled = false; });
+    });
+
+    var rp = document.getElementById('reset-password-form');
+    if (rp) rp.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var emailCheck = validateEmailInput(document.getElementById('reset-email').value, false);
+      var key = document.getElementById('reset-key').value.trim();
+      if (!emailCheck.value || !key) return showAuthMsg('reset-status', 'Informe o e-mail e a chave de recupera\u00E7\u00E3o.');
+      if (emailCheck.error) return showAuthMsg('reset-status', emailCheck.error);
+      if (key.length > 30) return showAuthMsg('reset-status', 'A chave de recupera\u00E7\u00E3o informada \u00E9 longa demais.');
+      var p1 = document.getElementById('reset-new-password').value;
+      var p2 = document.getElementById('reset-new-password2').value;
+      var pwdErr = validatePasswordInput(p1, true, 'Informe a nova senha.');
+      if (pwdErr) return showAuthMsg('reset-status', pwdErr);
+      var pwd2Err = validatePasswordInput(p2, false, 'Confirme a nova senha.');
+      if (pwd2Err) return showAuthMsg('reset-status', pwd2Err);
+      if (p1 !== p2) return showAuthMsg('reset-status', 'As senhas n\u00E3o coincidem.');
+      var btn = rp.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      showAuthMsg('reset-status', 'Redefinindo...');
+      if (DB.session) dbLogout();
+      dbTeacherResetPassword(emailCheck.value, key, p1).then(function (newKey) {
+        showAuthMsg('reset-status', '');
+        resetPasswordTogglesIn(rp);
+        showRecoveryResult(rp, document.getElementById('reset-result'), newKey,
+          'Senha redefinida! A chave antiga deixou de valer. Esta \u00E9 a sua NOVA chave de recupera\u00E7\u00E3o.');
+      }, function (err) {
+        showAuthMsg('reset-status', friendlyDbError(err));
+      }).then(function () { btn.disabled = false; });
+    });
+  }
+
   function logoutAll() {
     var go = outbox.length
       ? uiConfirm('Ainda h\u00E1 ' + outbox.length + ' altera\u00E7\u00E3o(\u00F5es) n\u00E3o enviada(s) ao servidor. Se sair agora, elas ser\u00E3o perdidas. Sair mesmo assim?')
@@ -2568,6 +3095,7 @@
       if (!ok) return;
       stopSpeech();
       stopActiveRecording();
+      revealedPin = null;
       dbLogout();
       lastSyncedStudentCode = '';
       window.location.hash = '#/login';
@@ -2593,8 +3121,6 @@
     if (studentForm) {
       studentForm.addEventListener('submit', function (event) {
         event.preventDefault();
-        var code = studentInput ? studentInput.value.trim().toUpperCase() : '';
-        if (!code) return;
         var studentStatus = document.getElementById('student-login-status');
         var studentBtn = studentForm.querySelector('button[type="submit"]');
         var showStudentMsg = function (text) {
@@ -2602,10 +3128,24 @@
           studentStatus.textContent = text;
           studentStatus.hidden = !text;
         };
+        var code = studentInput ? studentInput.value.trim().toUpperCase() : '';
+        if (!code) {
+          showStudentMsg('Informe o c\u00F3digo do aluno.');
+          if (studentInput) studentInput.focus();
+          return;
+        }
+        var pinInput = document.getElementById('student-pin');
+        var pin = pinInput ? pinInput.value.trim() : '';
+        if (!/^\d{6}$/.test(pin)) {
+          showStudentMsg('O PIN tem 6 n\u00FAmeros.');
+          if (pinInput) pinInput.focus();
+          return;
+        }
         if (studentBtn) studentBtn.disabled = true;
         showStudentMsg('Entrando...');
         if (DB.session) dbLogout();
-        dbStudentLogin(code).then(function () {
+        dbStudentLogin(code, pin).then(function () {
+          if (pinInput) pinInput.value = '';
           showStudentMsg('');
           lastSyncedStudentCode = code;
           Object.keys(lessonControllers).forEach(function (lc) {
@@ -2613,9 +3153,8 @@
           });
           window.location.hash = '#/unidades';
         }, function (err) {
-          showStudentMsg(errorHas(err, 'CODIGO_INVALIDO')
-            ? 'C\u00F3digo n\u00E3o encontrado. Confira o c\u00F3digo com seu professor.'
-            : friendlyDbError(err));
+          if (pinInput) pinInput.value = '';
+          showStudentMsg(friendlyDbError(err));
         }).then(function () {
           if (studentBtn) studentBtn.disabled = false;
         });
@@ -2624,18 +3163,9 @@
 
     if (teacherForm) {
       var teacherStatus = document.getElementById('teacher-login-status');
-      var showTeacherDevMsg = function (event) {
-        event.preventDefault();
-        if (teacherStatus) {
-          // TODO(backend): fluxo real de recuperação de senha e cadastro docente
-          teacherStatus.textContent = 'Painel do professor em desenvolvimento.';
-          teacherStatus.hidden = false;
-        }
-      };
-
       teacherForm.addEventListener('submit', function (event) {
         event.preventDefault();
-        var email = teacherEmailInput ? teacherEmailInput.value.trim().toLowerCase() : '';
+        var emailRaw = teacherEmailInput ? teacherEmailInput.value : '';
         var pass = teacherPassInput ? teacherPassInput.value : '';
         var teacherBtn = teacherForm.querySelector('button[type="submit"]');
         var showTeacherMsg = function (text) {
@@ -2643,7 +3173,12 @@
           teacherStatus.textContent = text;
           teacherStatus.hidden = !text;
         };
-        if (!email || !pass) { showTeacherMsg('Informe e-mail e senha.'); return; }
+        if (!emailRaw.trim() || !pass) { showTeacherMsg('Informe e-mail e senha.'); return; }
+        var emailCheck = validateEmailInput(emailRaw, false);
+        if (emailCheck.error) { showTeacherMsg(emailCheck.error); return; }
+        var pwdErr = validatePasswordInput(pass, false, 'Informe e-mail e senha.');
+        if (pwdErr) { showTeacherMsg(pwdErr); return; }
+        var email = emailCheck.value;
         if (teacherBtn) teacherBtn.disabled = true;
         showTeacherMsg('Entrando...');
         if (DB.session) dbLogout();
@@ -2651,16 +3186,13 @@
           showTeacherMsg('');
           lastSyncedStudentCode = '';
           if (teacherPassInput) teacherPassInput.value = '';
+          resetPasswordTogglesIn(teacherForm);
           window.location.hash = '#/professor';
         }, function (err) {
-          showTeacherMsg(errorHas(err, 'LOGIN_INVALIDO') ? 'E-mail ou senha inv\u00E1lidos.' : friendlyDbError(err));
+          showTeacherMsg(friendlyDbError(err));
         }).then(function () {
           if (teacherBtn) teacherBtn.disabled = false;
         });
-      });
-
-      teacherForm.querySelectorAll('.box-footer-links a').forEach(function (link) {
-        link.addEventListener('click', showTeacherDevMsg);
       });
     }
 
@@ -2687,20 +3219,50 @@
     });
   }
 
+  /* ---------- Tabelas de rotas, proteção de sessão e navegação por hash ---------- */
+  var PUBLIC_ROUTES = ['#/login', '#/recuperar-senha', '#/cadastro-professor'];
+  function isPublicRoute(r) { return PUBLIC_ROUTES.indexOf(r) > -1; }
 
-  /* ==================== ROTEAMENTO POR HASH, PROTEÇÃO & FOCO NO H1 ==================== */
+
+  var TEACHER_PAGES = {
+    '#/professor':           { view: 'professor',           title: 'Painel do Professor' },
+    '#/professor/cadastrar': { view: 'professor-cadastrar', title: 'Cadastrar novo aluno' },
+    '#/professor/alunos':    { view: 'professor-alunos',    title: 'Meus alunos' },
+    '#/professor/pendentes': { view: 'professor-pendentes', title: 'Corre\u00E7\u00F5es pendentes' },
+    '#/professor/gabaritos': { view: 'professor-gabaritos', title: 'Gabarito do Professor' },
+    '#/professor/conta':     { view: 'professor-conta',     title: 'Minha conta' }
+  };
+
   var ROUTES = {
-    '#/login':     { view: 'login',     title: 'Diffusion \u2014 Login' },
-    '#/professor': { view: 'professor', title: 'Diffusion \u2014 Painel do Professor' },
-    '#/unidades':  { view: 'unidades',  title: 'Diffusion \u2014 \u00C1rea do Aluno' },
-    '#/assuntos':  { view: 'assuntos',  title: 'Diffusion \u2014 Unidade 1 (1A \u2013 1C)' },
-    '#/licao/1A':  { view: 'licao/1A',  title: 'Diffusion \u2014 Unidade 1 \u2022 1A \u2022 Welcome to the Sunrise Club' },
-    '#/licao/1B':  { view: 'licao/1B',  title: 'Diffusion \u2014 Unidade 1 \u2022 1B \u2022 International Week at the Sunrise Club' },
-    '#/licao/1C':  { view: 'licao/1C',  title: 'Diffusion \u2014 Unidade 1 \u2022 1C \u2022 Sign-up Day at the Sunrise Club' }
+    '#/login':              { view: 'login',              title: 'Diffusion \u2014 Login' },
+    '#/recuperar-senha':    { view: 'recuperar-senha',    title: 'Diffusion \u2014 Recuperar senha' },
+    '#/cadastro-professor': { view: 'cadastro-professor', title: 'Diffusion \u2014 Cadastrar professor' },
+    '#/professor':          { view: 'professor',          title: 'Diffusion \u2014 Painel do Professor' },
+    '#/unidades':           { view: 'unidades',           title: 'Diffusion \u2014 \u00C1rea do Aluno' },
+    '#/assuntos':           { view: 'assuntos',           title: 'Diffusion \u2014 Unidade 1 (1A \u2013 1C)' },
+    '#/licao/1A':           { view: 'licao/1A',           title: 'Diffusion \u2014 Unidade 1 \u2022 1A \u2022 Welcome to the Sunrise Club' },
+    '#/licao/1B':           { view: 'licao/1B',           title: 'Diffusion \u2014 Unidade 1 \u2022 1B \u2022 International Week at the Sunrise Club' },
+    '#/licao/1C':           { view: 'licao/1C',           title: 'Diffusion \u2014 Unidade 1 \u2022 1C \u2022 Sign-up Day at the Sunrise Club' }
   };
 
   var lastSyncedStudentCode = null;
   var initialRouteHandled = false;
+
+
+  function isTeacherRoute(r) {
+    return r === '#/professor' || r.indexOf('#/professor/') === 0;
+  }
+  function studentBase(code) {
+    return '#/professor/aluno/' + encodeURIComponent(code);
+  }
+  function parseTeacherRoute(r) {
+    if (TEACHER_PAGES[r]) return { page: r };
+    var m = r.match(/^#\/professor\/aluno\/([A-Z0-9-]+)(?:\/unidade\/(\d+)|\/licao\/(\d[A-Z]))?$/);
+    if (!m) return null;
+    if (m[3]) return { page: 'licao', code: m[1], lesson: m[3], unit: parseInt(m[3], 10) };
+    if (m[2]) return { page: 'unidade', code: m[1], unit: parseInt(m[2], 10) };
+    return { page: 'aluno', code: m[1] };
+  }
 
   function normalizeHash(rawHash) {
     if (!rawHash || rawHash === '#' || rawHash === '#/') return '#/login';
@@ -2719,6 +3281,8 @@
       }
       return '#/professor';
     }
+    var lowRoute = rawHash.toLowerCase();
+    if (isPublicRoute(lowRoute)) return lowRoute;
     return ROUTES[rawHash] ? rawHash : '#/login';
   }
 
@@ -2758,7 +3322,7 @@
           }
         }
       }
-    } else if (canonical !== '#/login') {
+    } else if (!isPublicRoute(canonical)) {
       if (!hasStudentSession()) canonical = '#/login';
     }
 
@@ -2787,6 +3351,9 @@
     updateUnitsAndAssuntosProgress();
     applyDebugVisibility();
 
+    // O PIN revelado só fica visível enquanto o professor estiver na página daquele aluno
+    if (revealedPin && canonical !== studentBase(revealedPin.code)) revealedPin = null;
+
     if (isTeacherRoute(canonical)) {
       renderTeacherPage(canonical);
       // Busca entregas novas dos alunos (no máximo a cada 10 s) e redesenha se algo mudou.
@@ -2805,6 +3372,10 @@
         });
         updateUnitsAndAssuntosProgress();
       });
+    }
+
+    if (canonical === '#/recuperar-senha' || canonical === '#/cadastro-professor') {
+      resetAuthPage(canonical);
     }
 
     var route = getRouteInfo(canonical);
@@ -2839,7 +3410,7 @@
   }
 
 
-  /* ==================== INICIALIZAÇÃO ==================== */
+  /* ==================== 8. INICIALIZAÇÃO ==================== */
   migrateLegacyStorage();
   populateSelectOptions();
   initVisualFigures();
@@ -2858,8 +3429,11 @@
 
   assignDescriptiveAriaLabels();
 
+  initPasswordToggles();
   initLoginAndMenus();
   initTeacherArea();
+  initAuthPages();
+  initAccountForms();
 
   // Restaura a sessão a partir do banco antes de exibir qualquer tela.
   var bootEl = document.getElementById('boot-loading');

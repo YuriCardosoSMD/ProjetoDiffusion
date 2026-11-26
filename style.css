@@ -1,7 +1,23 @@
-/* ==================== TOKENS DE DESIGN (:root) ==================== */
+/* ==========================================================================
+ * DIFFUSION — Folha de estilos única (SPA)
+ *
+ * SEÇÕES:
+ *   1. TOKENS DE DESIGN (:root)
+ *   2. RESET, ESTRUTURA SPA & UTILITÁRIOS GLOBAIS
+ *   3. CABEÇALHO GLOBAL, SESSÃO & BREADCRUMB
+ *   4. LOGIN, CADASTRO DE PROFESSOR & RECUPERAÇÃO (.view-login)
+ *   5. CARTÕES DE UNIDADE & ASSUNTO
+ *   6. LIÇÕES, ATIVIDADES & DIÁLOGO MODAL
+ *   7. PAINEL DO PROFESSOR, CONTAS & CREDENCIAIS
+ *   8. RESPONSIVIDADE & ACESSIBILIDADE DE MOVIMENTO
+ * ========================================================================== */
+
+
+/* ==================== 1. TOKENS DE DESIGN (:root) ==================== */
 :root {
   --color-primary: #1e293b;
   --color-primary-hover: #0f172a;
+  --color-on-primary: #ffffff;
   --color-text: #0f172a;
   --color-muted: #475569;
   --color-bg: #f8fafc;
@@ -13,6 +29,7 @@
   --color-ok-bg: #f0fdf4;
   --color-bad: #b91c1c;
   --color-bad-bg: #fef2f2;
+  --color-warn-bg: #fff7ed;
   --skill-reading: #1d4ed8;
   --skill-writing: #6d28d9;
   --skill-speaking: #9a3412;
@@ -28,7 +45,7 @@
 }
 
 
-/* ==================== RESET & ESTRUTURA DE TELAS (SPA) ==================== */
+/* ==================== 2. RESET, ESTRUTURA SPA & UTILITÁRIOS GLOBAIS ==================== */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -62,7 +79,6 @@ body {
   margin: 0 auto;
 }
 
-/* Utilitários de acessibilidade e aviso sem JS */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -77,11 +93,21 @@ body {
 
 .noscript-banner {
   background-color: var(--color-bad);
-  color: #ffffff;
+  color: var(--color-on-primary);
   padding: var(--space-3) var(--space-4);
   text-align: center;
   font-size: 15px;
   font-weight: bold;
+}
+
+.boot-loading {
+  max-width: 960px;
+  margin: var(--space-6) auto;
+  padding: var(--space-5);
+  text-align: center;
+  font-size: 15px;
+  font-weight: bold;
+  color: var(--color-muted);
 }
 
 .view-heading {
@@ -101,7 +127,6 @@ body {
   display: block;
 }
 
-/* Foco visível consistente para navegação por teclado (WCAG 2.2 AA) */
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -113,12 +138,12 @@ summary:focus-visible {
 }
 
 .unit-panel-header button:focus-visible {
-  outline: 3px solid #ffffff;
+  outline: 3px solid var(--color-on-primary);
   outline-offset: 2px;
 }
 
 
-/* ==================== CABEÇALHO GLOBAL & BREADCRUMB ==================== */
+/* ==================== 3. CABEÇALHO GLOBAL, SESSÃO & BREADCRUMB ==================== */
 .global-header {
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
@@ -166,10 +191,38 @@ summary:focus-visible {
   color: var(--color-primary);
 }
 
+.session-area {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
 .student-session {
   font-size: 14px;
   text-align: right;
   color: var(--color-text);
+}
+
+.sync-status {
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.sync-status:empty {
+  display: none;
+}
+
+.sync-ok {
+  color: var(--color-ok);
+}
+
+.sync-saving {
+  color: var(--color-muted);
+}
+
+.sync-offline {
+  color: var(--color-bad);
 }
 
 .logout-link {
@@ -211,7 +264,7 @@ summary:focus-visible {
 }
 
 
-/* ==================== LOGIN (.view-login) ==================== */
+/* ==================== 4. LOGIN, CADASTRO DE PROFESSOR & RECUPERAÇÃO (.view-login) ==================== */
 .view-login {
   padding: var(--space-6) var(--space-4);
 }
@@ -369,14 +422,25 @@ summary:focus-visible {
   color: var(--color-text);
 }
 
-@media (max-width: 680px) {
-  .view-login .login-columns {
-    flex-direction: column;
-  }
+.view-login .pin-input {
+  letter-spacing: 6px;
+  font-weight: bold;
+}
+
+.view-login .box-footer-links + .field-note {
+  margin-top: var(--space-2);
+}
+
+.auth-check {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: 14px;
+  margin: var(--space-3) 0;
 }
 
 
-/* ==================== CARTÕES DE UNIDADE & ASSUNTO ==================== */
+/* ==================== 5. CARTÕES DE UNIDADE & ASSUNTO ==================== */
 .units-grid-6,
 .units-grid-3 {
   display: grid;
@@ -454,13 +518,13 @@ summary:focus-visible {
 .unit-status-badge.badge-progress {
   background-color: var(--skill-reading);
   border-color: var(--skill-reading);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .unit-status-badge.badge-done {
   background-color: var(--color-ok);
   border-color: var(--color-ok);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .unit-topics {
@@ -490,41 +554,70 @@ summary:focus-visible {
   font-weight: bold;
 }
 
-@media (max-width: 820px) {
-  .units-grid-6,
-  .units-grid-3 {
-    grid-template-columns: repeat(2, 1fr);
-  }
+
+/* ==================== 6. LIÇÕES, ATIVIDADES & DIÁLOGO MODAL ==================== */
+.mb-14 {
+  margin-bottom: 14px;
 }
 
-@media (max-width: 560px) {
-  .units-grid-6,
-  .units-grid-3 {
-    grid-template-columns: 1fr;
-  }
+.mt-4 {
+  margin-top: 4px;
 }
 
+.mt-8 {
+  margin-top: 8px;
+}
 
-/* ==================== LIÇÕES / CAPÍTULOS (1A, 1B, 1C) ==================== */
+.w-70 {
+  width: 70px;
+  max-width: 100%;
+}
 
-/* Utilitários de espaçamento e largura */
-.mb-14 { margin-bottom: 14px; }
-.mt-4  { margin-top: 4px; }
-.mt-8  { margin-top: 8px; }
+.w-80 {
+  width: 80px;
+  max-width: 100%;
+}
 
-.w-60  { width: 60px;  max-width: 100%; }
-.w-70  { width: 70px;  max-width: 100%; }
-.w-80  { width: 80px;  max-width: 100%; }
-.w-90  { width: 90px;  max-width: 100%; }
-.w-100 { width: 100px; max-width: 100%; }
-.w-110 { width: 110px; max-width: 100%; }
-.w-130 { width: 130px; max-width: 100%; }
-.w-160 { width: 160px; max-width: 100%; }
-.w-200 { width: 200px; max-width: 100%; }
-.w-330 { width: 330px; max-width: 100%; }
-.w-430 { width: 430px; max-width: 100%; }
+.w-90 {
+  width: 90px;
+  max-width: 100%;
+}
 
-/* Painel do capítulo (sem overflow:hidden para permitir position:sticky!) */
+.w-100 {
+  width: 100px;
+  max-width: 100%;
+}
+
+.w-110 {
+  width: 110px;
+  max-width: 100%;
+}
+
+.w-130 {
+  width: 130px;
+  max-width: 100%;
+}
+
+.w-160 {
+  width: 160px;
+  max-width: 100%;
+}
+
+.w-200 {
+  width: 200px;
+  max-width: 100%;
+}
+
+.w-330 {
+  width: 330px;
+  max-width: 100%;
+}
+
+.w-430 {
+  width: 430px;
+  max-width: 100%;
+}
+
 .unit-panel {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -534,7 +627,7 @@ summary:focus-visible {
 
 .unit-panel-header {
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   padding: var(--space-5);
   border-radius: var(--radius) var(--radius) 0 0;
 }
@@ -544,7 +637,7 @@ summary:focus-visible {
   font-weight: bold;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #cbd5e1;
+  color: var(--color-border);
   margin-bottom: var(--space-1);
 }
 
@@ -552,15 +645,14 @@ summary:focus-visible {
 .unit-panel-header h1 {
   font-size: 24px;
   margin-bottom: var(--space-1);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .unit-panel-header p {
   font-size: 15px;
-  color: #f1f5f9;
+  color: var(--color-surface-alt);
 }
 
-/* Controles globais de áudio e salto para atividades */
 .lesson-audio-bar {
   display: flex;
   flex-wrap: wrap;
@@ -573,9 +665,9 @@ summary:focus-visible {
   font-size: 13px;
   font-weight: bold;
   padding: 6px 12px;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
   color: var(--color-primary);
-  border: 1px solid #ffffff;
+  border: 1px solid var(--color-on-primary);
   border-radius: var(--radius);
   cursor: pointer;
 }
@@ -586,15 +678,14 @@ summary:focus-visible {
 
 .audio-ctrl-btn[aria-pressed="true"] {
   background-color: var(--skill-listening);
-  color: #ffffff;
-  border-color: #ffffff;
+  color: var(--color-on-primary);
+  border-color: var(--color-on-primary);
 }
 
 .jump-activities-btn {
   margin-left: auto;
 }
 
-/* Introdução e Material de apoio recolhível */
 .intro-section {
   padding: var(--space-5);
   border-bottom: 1px solid var(--color-border);
@@ -682,7 +773,6 @@ details.support-material[open] > summary {
   padding: var(--space-4);
 }
 
-/* Figuras ilustrativas com fallback placeholder */
 figure.visual {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -729,7 +819,6 @@ figure.visual figcaption {
   color: var(--color-muted);
 }
 
-/* Tabelas responsivas com scroll horizontal */
 .table-scroll {
   width: 100%;
   overflow-x: auto;
@@ -756,7 +845,7 @@ figure.visual figcaption {
 
 .contractions th {
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
   font-size: 13px;
   text-transform: uppercase;
 }
@@ -770,7 +859,6 @@ figure.visual figcaption {
   margin-top: var(--space-2);
 }
 
-/* Lista recolhível (dicionário/apoio) e respostas de quiz */
 details.dict {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
@@ -811,7 +899,6 @@ details.mini > summary {
   font-weight: bold;
 }
 
-/* Resumo das habilidades do capítulo */
 .skills-overview {
   display: flex;
   flex-wrap: wrap;
@@ -841,7 +928,6 @@ details.mini > summary {
   color: var(--color-primary);
 }
 
-/* Barra fixa (Progresso + Filtro por habilidade) */
 .lesson-sticky-bar {
   position: sticky;
   top: 0;
@@ -930,7 +1016,7 @@ details.mini > summary {
 .filter-btn.active {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .filter-btn.active[data-filter-skill="reading"] {
@@ -958,7 +1044,6 @@ details.mini > summary {
   color: var(--color-muted);
 }
 
-/* Lista e cartões de atividades com cor por habilidade */
 .activity-list {
   padding: var(--space-4);
   display: flex;
@@ -1020,7 +1105,7 @@ details.mini > summary {
 .tag-lesson {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .tag-skill {
@@ -1031,25 +1116,25 @@ details.mini > summary {
 .activity-card[data-skill="reading"] .tag-skill {
   background-color: var(--skill-reading);
   border-color: var(--skill-reading);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .activity-card[data-skill="writing"] .tag-skill {
   background-color: var(--skill-writing);
   border-color: var(--skill-writing);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .activity-card[data-skill="speaking"] .tag-skill {
   background-color: var(--skill-speaking);
   border-color: var(--skill-speaking);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .activity-card[data-skill="listening"] .tag-skill {
   background-color: var(--skill-listening);
   border-color: var(--skill-listening);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .tag-mode {
@@ -1096,7 +1181,7 @@ details.mini > summary {
 
 .btn-primary {
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -1117,6 +1202,10 @@ button.btn-action:disabled {
   cursor: not-allowed;
 }
 
+.btn-inline {
+  width: auto;
+}
+
 .single-attempt-note {
   display: block;
   font-size: 13px;
@@ -1134,7 +1223,6 @@ button.btn-action:disabled {
   color: var(--color-muted);
 }
 
-/* Painel interno da atividade */
 .activity-panel {
   display: none;
   border-top: 1px solid var(--color-border);
@@ -1226,6 +1314,20 @@ button.btn-action:disabled {
   margin-bottom: var(--space-2);
 }
 
+.char-counter {
+  display: block;
+  text-align: right;
+  font-size: 12px;
+  color: var(--color-muted);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.char-counter-limit {
+  color: var(--color-bad);
+  font-weight: bold;
+}
+
 .activity-panel textarea:disabled,
 .activity-panel input:disabled,
 .activity-panel select:disabled {
@@ -1253,7 +1355,6 @@ button.btn-action:disabled {
   margin-right: 4px;
 }
 
-/* Botões de áudio e feedback com cor + ícone */
 .listen-btn {
   font-family: Arial, Helvetica, sans-serif;
   font-size: 13px;
@@ -1268,7 +1369,7 @@ button.btn-action:disabled {
 
 .listen-btn:hover:not(:disabled) {
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .tts-note {
@@ -1310,7 +1411,7 @@ button.btn-action:disabled {
 
 .fb-bad {
   background-color: var(--color-bad);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .result-box {
@@ -1362,7 +1463,6 @@ button.btn-action:disabled {
   margin-right: 6px;
 }
 
-/* Grades de números, siglas, palavras e pronúncia */
 .num-grid {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
@@ -1422,7 +1522,7 @@ button.btn-action:disabled {
 .chip.sel {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .stress.locked .chip,
@@ -1439,7 +1539,6 @@ button.btn-action:disabled {
   font-size: 15px;
 }
 
-/* Rosa dos ventos e mapa do clube (1B) */
 .compass {
   border-collapse: collapse;
   margin: var(--space-1) 0 var(--space-3) 0;
@@ -1506,7 +1605,6 @@ button.btn-action:disabled {
   margin-bottom: var(--space-2);
 }
 
-/* Bloco de gravação no Speaking */
 .recorder-controls {
   display: flex;
   flex-wrap: wrap;
@@ -1531,7 +1629,6 @@ button.btn-action:disabled {
   max-width: 100%;
 }
 
-/* Navegação entre lições e rodapé */
 .lesson-pager {
   display: flex;
   justify-content: space-between;
@@ -1566,7 +1663,6 @@ button.btn-action:disabled {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* Componente <dialog> acessível */
 .app-dialog {
   margin: auto;
   padding: 0;
@@ -1615,7 +1711,7 @@ button.btn-action:disabled {
 }
 
 
-/* ==================== PAINEL DO PROFESSOR (#/professor) ==================== */
+/* ==================== 7. PAINEL DO PROFESSOR, CONTAS & CREDENCIAIS ==================== */
 .professor-lead {
   font-size: 15px;
   color: var(--color-muted);
@@ -1681,6 +1777,11 @@ button.btn-action:disabled {
   margin-bottom: var(--space-2);
 }
 
+.teacher-feedback-input + .char-counter {
+  margin-top: calc(-1 * var(--space-2) + 4px);
+  margin-bottom: var(--space-2);
+}
+
 .teacher-feedback-actions {
   display: flex;
   align-items: center;
@@ -1715,102 +1816,373 @@ button.btn-action:disabled {
   font-weight: normal;
 }
 
-/* ==================== PROFESSOR: CADASTRO, LISTA E DETALHE ==================== */
-.teacher-form .field-group { margin-bottom: var(--space-3); }
-.teacher-form label { display: block; font-size: 14px; font-weight: bold; margin-bottom: var(--space-1); }
-.teacher-form input,
-.teacher-search {
-  width: 100%; padding: 10px 12px; font-size: 16px; font-family: Arial, Helvetica, sans-serif;
-  border: 1px solid var(--color-border-strong); border-radius: var(--radius);
-  background-color: var(--color-surface); color: var(--color-text);
-}
-.teacher-form input { max-width: 420px; }
-.teacher-form .btn-action { width: auto; }
-.form-msg { margin-top: var(--space-2); font-size: 14px; font-weight: bold; color: var(--color-ok); }
-.form-msg-error { color: var(--color-bad); }
-.teacher-search { margin-bottom: var(--space-2); }
-.teacher-student-list { list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
-.student-letter {
-  font-size: 13px; font-weight: bold; color: var(--color-muted);
-  border-bottom: 1px solid var(--color-border); padding-top: var(--space-2);
-}
-.student-row {
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-  gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border);
-  border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); text-decoration: none;
-}
-.student-row:hover { border-color: var(--color-primary); background: var(--color-surface-alt); }
-.student-row:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
-.student-row-main { display: flex; flex-direction: column; }
-.student-row-meta { font-size: 13px; color: var(--color-muted); }
-.student-row-side { display: flex; align-items: center; gap: var(--space-2); }
-.mini-track {
-  display: inline-block; width: 120px; height: 8px; background: var(--color-surface-alt);
-  border: 1px solid var(--color-border-strong); border-radius: 999px; overflow: hidden;
-}
-.mini-fill { display: block; height: 100%; background: var(--color-ok); }
-.tag-pending { background: #fff7ed; border-color: var(--skill-speaking); color: var(--skill-speaking); }
-.stat-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: var(--space-3); margin-bottom: var(--space-4);
-}
-.stat-card {
-  border: 1px solid var(--color-border); border-radius: var(--radius);
-  background: var(--color-surface); padding: var(--space-3);
-}
-.stat-label { display: block; font-size: 12px; font-weight: bold; text-transform: uppercase; color: var(--color-muted); }
-.stat-value { font-size: 17px; color: var(--color-primary); }
-.skill-bar-row {
-  display: grid; grid-template-columns: 80px 1fr 70px; align-items: center;
-  gap: var(--space-2); margin-bottom: var(--space-2); font-size: 14px;
-}
-.skill-bar-row .mini-track { width: 100%; }
-.review-body { padding: var(--space-3); }
-.cell-ok { color: var(--color-ok); font-weight: bold; }
-.cell-bad { color: var(--color-bad); font-weight: bold; }
-.teacher-score-input {
-  width: 100px; padding: 6px 8px; font-size: 15px;
-  border: 1px solid var(--color-border-strong); border-radius: var(--radius); margin-bottom: var(--space-2);
-}
-.back-link { display: inline-block; margin-bottom: var(--space-3); color: var(--color-primary); font-weight: bold; }
-@media (max-width: 560px) {
-  .student-row-side { width: 100%; }
-  .mini-track { flex: 1; }
+.teacher-form .field-group {
+  margin-bottom: var(--space-3);
 }
 
-/* Respeito a prefers-reduced-motion */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+.teacher-form label {
+  display: block;
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: var(--space-1);
+}
+
+.teacher-form input,
+.teacher-search {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 16px;
+  font-family: Arial, Helvetica, sans-serif;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.teacher-form input {
+  max-width: 420px;
+}
+
+.teacher-form .btn-action {
+  width: auto;
+}
+
+.form-msg {
+  margin-top: var(--space-2);
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--color-ok);
+}
+
+.form-msg-error {
+  color: var(--color-bad);
+}
+
+.teacher-search {
+  margin-bottom: var(--space-2);
+}
+
+.teacher-student-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.student-letter {
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--color-muted);
+  border-bottom: 1px solid var(--color-border);
+  padding-top: var(--space-2);
+}
+
+.student-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.student-row:hover {
+  border-color: var(--color-primary);
+  background: var(--color-surface-alt);
+}
+
+.student-row:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.student-row-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.student-row-meta {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.student-row-side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mini-track {
+  display: inline-block;
+  width: 120px;
+  height: 8px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mini-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-ok);
+}
+
+.tag-pending {
+  background: var(--color-warn-bg);
+  border-color: var(--skill-speaking);
+  color: var(--skill-speaking);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.stat-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: var(--space-3);
+}
+
+.stat-label {
+  display: block;
+  font-size: 12px;
+  font-weight: bold;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.stat-value {
+  font-size: 17px;
+  color: var(--color-primary);
+}
+
+.skill-bar-row {
+  display: grid;
+  grid-template-columns: 80px 1fr 70px;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: 14px;
+}
+
+.skill-bar-row .mini-track {
+  width: 100%;
+}
+
+.review-body {
+  padding: var(--space-3);
+}
+
+.cell-ok {
+  color: var(--color-ok);
+  font-weight: bold;
+}
+
+.cell-bad {
+  color: var(--color-bad);
+  font-weight: bold;
+}
+
+.teacher-score-input {
+  width: 100px;
+  padding: 6px 8px;
+  font-size: 15px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  margin-bottom: var(--space-2);
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+  color: var(--color-primary);
+  font-weight: bold;
+}
+
+/* Blocos do painel do professor e navegação por aluno */
+
+.teacher-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.teacher-hub-grid .unit-box {
+  width: 100%;
+}
+
+.block-pending {
+  display: inline-block;
+  margin-top: var(--space-2);
+  align-self: flex-start;
+}
+
+.form-msg-link {
+  font-weight: bold;
+  color: var(--color-primary);
+}
+
+.teacher-lesson-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+
+.teacher-lesson-list .teacher-open-item {
+  margin-bottom: 0;
+}
+
+#student-home .units-grid-6,
+#student-unit .units-grid-3 {
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+/* Credenciais de uso único, alertas e alternância de senha */
+
+.credential-wrap {
+  margin-top: var(--space-3);
+}
+
+.credential-card {
+  border: 2px dashed var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: var(--space-4);
+  margin: var(--space-3) 0;
+  max-width: 520px;
+}
+
+.credential-title {
+  display: block;
+  font-size: 15px;
+  margin-bottom: var(--space-2);
+  color: var(--color-primary);
+}
+
+.credential-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: 15px;
+}
+
+.credential-list dt {
+  font-weight: bold;
+  color: var(--color-muted);
+}
+
+.credential-list dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+.credential-value {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 17px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: var(--color-text);
+}
+
+.credential-note {
+  font-size: 13px;
+  font-weight: bold;
+  color: var(--color-bad);
+  margin-bottom: var(--space-2);
+}
+
+.warn-box {
+  border: 1px solid var(--skill-speaking);
+  background: var(--color-warn-bg);
+  color: var(--skill-speaking);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: var(--space-4);
+}
+
+.pwd-field-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.teacher-form .pwd-field-wrap {
+  max-width: 420px;
+}
+
+.pwd-field-wrap input {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+}
+
+.pwd-toggle-btn {
+  padding: 0 12px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: bold;
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-surface-alt);
+  color: var(--color-primary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pwd-toggle-btn:hover {
+  background-color: var(--color-border);
+}
+
+
+/* ==================== 8. RESPONSIVIDADE & ACESSIBILIDADE DE MOVIMENTO ==================== */
+@media (max-width: 820px) {
+  .units-grid-6,
+  .units-grid-3 {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
-
-/* ==================== RESPONSIVIDADE & ÁREA DE TOQUE (MOBILE) ==================== */
 @media (max-width: 720px) {
   .top-bar {
     grid-template-columns: 1fr;
     justify-items: start;
     gap: var(--space-2);
   }
+
   .role-area {
     justify-self: start;
   }
+
   .student-session {
     text-align: left;
   }
+
   .topics-grid {
     grid-template-columns: 1fr;
   }
+
   .jump-activities-btn {
     margin-left: 0;
   }
-  /* Área de toque mínima de 44px no celular */
+
   .listen-btn,
   .chip,
   .filter-btn,
@@ -1822,12 +2194,36 @@ button.btn-action:disabled {
     align-items: center;
     justify-content: center;
   }
+
+  .session-area {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 680px) {
+  .view-login .login-columns {
+    flex-direction: column;
+  }
 }
 
 @media (max-width: 560px) {
+  .units-grid-6,
+  .units-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .student-row-side {
+    width: 100%;
+  }
+
+  .mini-track {
+    flex: 1;
+  }
+
   .view {
     padding: var(--space-3) var(--space-3) var(--space-5);
   }
+
   .unit-panel-header,
   .intro-section,
   .support-material-body,
@@ -1836,33 +2232,40 @@ button.btn-action:disabled {
   .ex {
     padding: var(--space-3);
   }
+
   .card-head {
     flex-direction: column;
     padding: var(--space-3);
   }
+
   .activity-action {
     width: 100%;
     min-width: 0;
     text-align: left;
   }
+
   .activity-action .btn-action {
     width: 100%;
   }
+
   .skill-overview-item {
     min-width: 100%;
     border-right: none;
     border-bottom: 1px solid var(--color-border);
   }
+
   .skill-overview-item:last-child {
     border-bottom: none;
   }
+
   .num-grid {
     grid-template-columns: repeat(3, 1fr);
   }
+
   .word-grid {
     grid-template-columns: 1fr;
   }
-  /* Inputs longos em bloco 100% no celular */
+
   .w-200,
   .w-330,
   .w-430 {
@@ -1870,72 +2273,45 @@ button.btn-action:disabled {
     display: block;
     margin-top: 4px;
   }
+
   .panel-actions .btn-action {
     width: 100%;
   }
+
   .panel-actions .single-attempt-note {
     display: block;
     margin-left: 0;
     margin-top: var(--space-1);
   }
+
   .lesson-pager .pager-btn {
     width: 100%;
     min-width: 0;
   }
+
   .compass,
   .club-map {
     width: 100%;
   }
+
   .compass td,
   .club-map td {
     min-width: 0;
     padding: 6px 4px;
   }
+
   .compass input {
     width: 100%;
   }
 }
 
-
-/* ==================== PROFESSOR v2: BLOCOS ==================== */
-.teacher-hub-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-.teacher-hub-grid .unit-box { width: 100%; }
-.block-pending { display: inline-block; margin-top: var(--space-2); align-self: flex-start; }
-.form-msg-link { font-weight: bold; color: var(--color-primary); }
-.teacher-lesson-list { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-3) 0; }
-.teacher-lesson-list .teacher-open-item { margin-bottom: 0; }
-#student-home .units-grid-6,
-#student-unit .units-grid-3 { margin-top: var(--space-3); margin-bottom: var(--space-4); }
-
-/* ==================== BANCO DE DADOS: CARREGAMENTO & SINCRONIZAÇÃO ==================== */
-.boot-loading {
-  max-width: 960px;
-  margin: var(--space-6) auto;
-  padding: var(--space-5);
-  text-align: center;
-  font-size: 15px;
-  font-weight: bold;
-  color: var(--color-muted);
-}
-.session-area {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-.sync-status {
-  font-size: 12px;
-  font-weight: bold;
-}
-.sync-status:empty { display: none; }
-.sync-ok { color: var(--color-ok); }
-.sync-saving { color: var(--color-muted); }
-.sync-offline { color: var(--color-bad); }
-@media (max-width: 720px) {
-  .session-area { align-items: flex-start; }
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
