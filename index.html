@@ -59,6 +59,8 @@
             </div>
 
             <button type="submit" class="submit-btn">Entrar</button>
+
+            <div id="student-login-status" class="login-status" role="status" hidden></div>
           </form>
         </section>
 
@@ -248,7 +250,6 @@
           <button type="button" class="audio-ctrl-btn jump-activities-btn">Ir para atividades ↓</button>
         </div>
       </div>
-</div>
 
       <!-- Introdução ao capítulo -->
       <section class="intro-section" aria-label="Introdução ao capítulo">
@@ -667,7 +668,6 @@
           <button type="button" class="audio-ctrl-btn jump-activities-btn">Ir para atividades ↓</button>
         </div>
       </div>
-</div>
 
       <!-- Introdução ao capítulo -->
       <section class="intro-section" aria-label="Introdução ao capítulo">
@@ -1067,7 +1067,6 @@
           <button type="button" class="audio-ctrl-btn jump-activities-btn">Ir para atividades ↓</button>
         </div>
         </div>
-</div>
 
         <!-- Introdução ao capítulo -->
         <section class="intro-section" aria-label="Introdução ao capítulo">
@@ -1984,14 +1983,80 @@
     </div>
   </section>
 
-  <!-- ==================== PAINEL DO PROFESSOR (#/professor) ==================== -->
+  <!-- ==================== PROFESSOR: PAINEL (BLOCOS) ==================== -->
   <section class="view view-professor" data-view="professor" hidden>
     <div class="page-wrapper">
       <h1 class="view-heading" tabindex="-1">Painel do Professor</h1>
-      <p class="professor-lead">
-        Acompanhe o progresso salvo neste navegador por código de aluno, confira as notas das atividades avaliadas e envie comentários nas produções escritas abertas (1A.5, 1B.5 e 1C.5).
-      </p>
+      <p class="professor-lead">Escolha uma área para começar.</p>
+      <main id="teacher-hub" class="teacher-hub-grid" aria-label="Áreas do professor"></main>
+      <footer class="page-footer">Diffusion — Painel do Professor (protótipo local)</footer>
+    </div>
+  </section>
 
+  <!-- ==================== PROFESSOR: CADASTRAR ==================== -->
+  <section class="view view-professor-cadastrar" data-view="professor-cadastrar" hidden>
+    <div class="page-wrapper">
+      <a href="#/professor" class="back-link">← Voltar ao painel</a>
+      <h1 class="view-heading" tabindex="-1">Cadastrar novo aluno</h1>
+      <p class="professor-lead">O sistema gera um código de acesso (ex.: ALU-105). Entregue esse código ao aluno para ele entrar.</p>
+      <main class="teacher-main">
+        <section class="topic-box mb-14" aria-labelledby="new-student-h2">
+          <h2 id="new-student-h2" class="teacher-box-h2">Dados do aluno</h2>
+          <div class="topic-body">
+            <form id="new-student-form" class="teacher-form" novalidate>
+              <div class="field-group">
+                <label for="new-student-name">Nome completo</label>
+                <input type="text" id="new-student-name" maxlength="80" autocomplete="off" required>
+              </div>
+              <div class="field-group">
+                <label for="new-student-email">E-mail (opcional)</label>
+                <input type="email" id="new-student-email" maxlength="120" autocomplete="off">
+              </div>
+              <button type="submit" class="btn-action btn-primary">Cadastrar aluno</button>
+              <p id="new-student-status" class="form-msg" role="status"></p>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <!-- ==================== PROFESSOR: MEUS ALUNOS ==================== -->
+  <section class="view view-professor-alunos" data-view="professor-alunos" hidden>
+    <div class="page-wrapper">
+      <a href="#/professor" class="back-link">← Voltar ao painel</a>
+      <h1 class="view-heading" tabindex="-1">Meus alunos</h1>
+      <main class="teacher-main">
+        <section class="topic-box mb-14" aria-labelledby="my-students-h2">
+          <h2 id="my-students-h2" class="teacher-box-h2">Alunos cadastrados <span id="student-count"></span></h2>
+          <div class="topic-body">
+            <label for="student-search" class="sr-only">Pesquisar aluno</label>
+            <input type="search" id="student-search" class="teacher-search"
+                   placeholder="Pesquisar por nome ou código..." autocomplete="off">
+            <p id="student-search-info" class="filter-info" aria-live="polite"></p>
+            <ul id="teacher-student-list" class="teacher-student-list"></ul>
+          </div>
+        </section>
+      </main>
+    </div>
+  </section>
+
+  <!-- ==================== PROFESSOR: CORREÇÕES PENDENTES ==================== -->
+  <section class="view view-professor-pendentes" data-view="professor-pendentes" hidden>
+    <div class="page-wrapper">
+      <a href="#/professor" class="back-link">← Voltar ao painel</a>
+      <h1 class="view-heading" tabindex="-1">Correções pendentes</h1>
+      <p id="pending-info" class="professor-lead" aria-live="polite"></p>
+      <ul id="pending-list" class="teacher-student-list"></ul>
+    </div>
+  </section>
+
+  <!-- ==================== PROFESSOR: GABARITOS ==================== -->
+  <section class="view view-professor-gabaritos" data-view="professor-gabaritos" hidden>
+    <div class="page-wrapper">
+      <a href="#/professor" class="back-link">← Voltar ao painel</a>
+      <h1 class="view-heading" tabindex="-1">Gabarito do Professor</h1>
+      <p class="professor-lead">Respostas de apoio para as atividades feitas em aula.</p>
       <main class="teacher-main">
         <section class="topic-box mb-14" aria-labelledby="ref-1b6-heading">
           <h2 id="ref-1b6-heading" class="teacher-box-h2">Gabarito do Professor — 1B.6 (Cartão B: Convidados)</h2>
@@ -2010,13 +2075,34 @@
             </div>
           </div>
         </section>
-
-        <div id="teacher-students-list" class="teacher-students-list"></div>
       </main>
+    </div>
+  </section>
 
-      <footer class="page-footer">
-        Diffusion — Painel do Professor (protótipo local)
-      </footer>
+  <!-- ==================== PROFESSOR: ALUNO (UNIDADES) ==================== -->
+  <section class="view view-professor-aluno" data-view="professor-aluno" hidden>
+    <div class="page-wrapper">
+      <a href="#/professor/alunos" class="back-link">← Voltar para meus alunos</a>
+      <h1 id="student-home-title" class="view-heading" tabindex="-1">Aluno</h1>
+      <div id="student-home"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PROFESSOR: ALUNO (ASSUNTOS DA UNIDADE) ==================== -->
+  <section class="view view-professor-aluno-unidade" data-view="professor-aluno-unidade" hidden>
+    <div class="page-wrapper">
+      <a id="student-unit-back" href="#/professor/alunos" class="back-link">← Voltar às unidades do aluno</a>
+      <h1 id="student-unit-title" class="view-heading" tabindex="-1">Unidade</h1>
+      <div id="student-unit"></div>
+    </div>
+  </section>
+
+  <!-- ==================== PROFESSOR: ALUNO (ATIVIDADES DO ASSUNTO) ==================== -->
+  <section class="view view-professor-aluno-licao" data-view="professor-aluno-licao" hidden>
+    <div class="page-wrapper">
+      <a id="student-lesson-back" href="#/professor/alunos" class="back-link">← Voltar aos assuntos</a>
+      <h1 id="student-lesson-title" class="view-heading" tabindex="-1">Assunto</h1>
+      <div id="student-lesson"></div>
     </div>
   </section>
 

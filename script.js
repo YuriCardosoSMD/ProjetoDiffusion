@@ -185,12 +185,77 @@
   var MIGRATION_KEY = 'diffusion_v2_migrated';
   var STORAGE_KEY = 'diffusion_v2_student_id';
   var TEACHER_STORAGE_KEY = 'diffusion_v2_teacher_email';
-  var TEST_TEACHER_EMAIL = 'professor@diffusion.dev';
-
-  // TODO(backend): buscar diretório real de alunos e perfis autenticados via API
-  var STUDENT_DIRECTORY = {
-    'ALU-104': 'Lucas Almeida'
+  // TODO(backend): autenticação real — senha no front-end serve só para o protótipo
+  var TEACHERS = {
+    'eveline@teste.com': { name: 'Eveline', password: '1234' }
   };
+  var STUDENTS_KEY = 'diffusion_v2_students';
+
+  function loadStudents() {
+    try {
+      var raw = localStorage.getItem(STUDENTS_KEY);
+      return raw ? (JSON.parse(raw) || {}) : {};
+    } catch (e) { return {}; }
+  }
+  function saveStudents(map) {
+    // TODO(backend): persistir cadastro de alunos na API
+    try { localStorage.setItem(STUDENTS_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+  function seedStudents() {
+    var map = loadStudents();
+    if (!map['ALU-104']) {
+      map['ALU-104'] = { code: 'ALU-104', name: 'Lucas Almeida', email: '',
+        teacher: 'eveline@teste.com', createdAt: new Date().toISOString() };
+      saveStudents(map);
+    }
+  }
+  function getStudent(code) { return loadStudents()[code] || null; }
+  function getStudentName(code) { var s = getStudent(code); return s ? s.name : ''; }
+  function normalizeSearch(t) {
+    t = String(t || '');
+    if (t.normalize) t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return t.toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+  function getStudentsOfTeacher(email) {
+    var map = loadStudents();
+    return Object.keys(map).map(function (k) { return map[k]; })
+      .filter(function (s) { return s.teacher === email; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }); });
+  }
+  function generateStudentCode() {
+    var max = 100;
+    Object.keys(loadStudents()).forEach(function (k) {
+      var m = k.match(/^ALU-(\d+)$/);
+      if (m) max = Math.max(max, parseInt(m[1], 10));
+    });
+    return 'ALU-' + (max + 1);
+  }
+
+  /* ==================== PROFESSOR: ROTAS ==================== */
+  var TEACHER_PAGES = {
+    '#/professor':           { view: 'professor',           title: 'Painel do Professor' },
+    '#/professor/cadastrar': { view: 'professor-cadastrar', title: 'Cadastrar novo aluno' },
+    '#/professor/alunos':    { view: 'professor-alunos',    title: 'Meus alunos' },
+    '#/professor/pendentes': { view: 'professor-pendentes', title: 'Corre\u00E7\u00F5es pendentes' },
+    '#/professor/gabaritos': { view: 'professor-gabaritos', title: 'Gabarito do Professor' }
+  };
+  var teacherLessonFilter = 'all';
+  var pendingFocus = '';
+
+  function isTeacherRoute(r) {
+    return r === '#/professor' || r.indexOf('#/professor/') === 0;
+  }
+  function studentBase(code) {
+    return '#/professor/aluno/' + encodeURIComponent(code);
+  }
+  function parseTeacherRoute(r) {
+    if (TEACHER_PAGES[r]) return { page: r };
+    var m = r.match(/^#\/professor\/aluno\/([A-Z0-9-]+)(?:\/unidade\/(\d+)|\/licao\/(\d[A-Z]))?$/);
+    if (!m) return null;
+    if (m[3]) return { page: 'licao', code: m[1], lesson: m[3], unit: parseInt(m[3], 10) };
+    if (m[2]) return { page: 'unidade', code: m[1], unit: parseInt(m[2], 10) };
+    return { page: 'aluno', code: m[1] };
+  }
 
   function migrateLegacyStorage() {
     try {
@@ -227,7 +292,7 @@
   }
 
   function hasTeacherSession() {
-    return getTeacherEmail() === TEST_TEACHER_EMAIL;
+    return !!TEACHERS[getTeacherEmail()];
   }
 
   function prefersReducedMotion() {
@@ -253,12 +318,13 @@
     globalHeader.hidden = false;
     sessionBox.innerHTML = '';
 
-    if (canonicalRoute === '#/professor') {
+    if (isTeacherRoute(canonicalRoute)) {
       if (roleBadge) roleBadge.textContent = '\u00C1rea do Professor';
       if (homeLink) homeLink.href = '#/professor';
       sessionBox.appendChild(document.createTextNode('Professor: '));
       var strongTeacher = document.createElement('strong');
-      strongTeacher.textContent = getTeacherEmail();
+      var tInfo = TEACHERS[getTeacherEmail()];
+      strongTeacher.textContent = tInfo ? tInfo.name + ' (' + getTeacherEmail() + ')' : getTeacherEmail();
       sessionBox.appendChild(strongTeacher);
       sessionBox.appendChild(document.createTextNode(' '));
       var logoutT = document.createElement('a');
@@ -275,7 +341,7 @@
     var code = getStudentCode();
     if (!code) return;
 
-    var knownName = STUDENT_DIRECTORY[code];
+    var knownName = getStudentName(code);
     if (knownName) {
       sessionBox.appendChild(document.createTextNode('Aluno: '));
       var strongName = document.createElement('strong');
@@ -313,8 +379,24 @@
     list.innerHTML = '';
 
     var items = [];
-    if (canonicalRoute === '#/professor') {
-      items.push({ label: 'Painel do Professor', href: null });
+    if (isTeacherRoute(canonicalRoute)) {
+      var trb = parseTeacherRoute(canonicalRoute) || { page: '#/professor' };
+      if (trb.page === '#/professor') {
+        items.push({ label: 'Painel do Professor', href: null });
+      } else {
+        items.push({ label: 'Painel do Professor', href: '#/professor' });
+        if (TEACHER_PAGES[trb.page]) {
+          items.push({ label: TEACHER_PAGES[trb.page].title, href: null });
+        } else {
+          var sb = studentBase(trb.code);
+          items.push({ label: 'Meus alunos', href: '#/professor/alunos' });
+          items.push({ label: getStudentName(trb.code) || trb.code, href: trb.page === 'aluno' ? null : sb });
+          if (trb.page === 'unidade' || trb.page === 'licao') {
+            items.push({ label: 'Unidade ' + trb.unit, href: trb.page === 'licao' ? sb + '/unidade/' + trb.unit : null });
+          }
+          if (trb.page === 'licao') items.push({ label: trb.lesson, href: null });
+        }
+      }
     } else if (canonicalRoute === '#/unidades') {
       items.push({ label: 'Unidades', href: null });
     } else if (canonicalRoute === '#/assuntos') {
@@ -937,15 +1019,46 @@
     { num: 6, btnId: 'box-u6', lessons: [] }
   ];
 
-  function countCompletedInLesson(lessonCode) {
+  function countCompletedInLesson(lessonCode, studentCode) {
     var ctrl = lessonControllers[lessonCode];
     if (!ctrl) return { done: 0, total: 0 };
+    var code = studentCode || getStudentCode();
     var doneCount = 0;
     ctrl.activityIds.forEach(function (actId) {
-      var s = loadActivityState(lessonCode, actId);
+      var s = loadActivityStateFor(lessonCode, code, actId);
       if (s && s.done) doneCount++;
     });
     return { done: doneCount, total: ctrl.activityIds.length };
+  }
+
+  function getUnitsStatusFor(code) {
+    var prevDone = true;
+    return UNITS_META.map(function (u) {
+      var info = { num: u.num, lessons: u.lessons, done: 0, total: 0, status: 'available' };
+      if (!prevDone) { info.status = 'locked'; return info; }
+      if (u.lessons.length === 0) { info.status = 'soon'; prevDone = false; return info; }
+      u.lessons.forEach(function (lc) {
+        var s = countCompletedInLesson(lc, code);
+        info.done += s.done;
+        info.total += s.total;
+      });
+      if (info.total > 0 && info.done >= info.total) {
+        info.status = 'done';
+      } else {
+        info.status = info.done > 0 ? 'progress' : 'available';
+        prevDone = false;
+      }
+      return info;
+    });
+  }
+  function isUnitAccessibleFor(code, num) {
+    var u = getUnitsStatusFor(code)[num - 1];
+    return !!u && u.status !== 'locked' && u.lessons.length > 0;
+  }
+  function readBoxText(btnId, cls) {
+    var b = document.getElementById(btnId);
+    var e = b ? b.querySelector('.' + cls) : null;
+    return e ? e.textContent.replace(/\s+/g, ' ').trim() : '';
   }
 
   function applyCardBadge(badgeEl, statusKind) {
@@ -1365,11 +1478,30 @@
         return ok;
       }
 
+      function appendTeacherReview(st) {
+        if (!st) return;
+        if (typeof st.teacherScore === 'number') {
+          statusTag.textContent = 'Status: Corrigida pelo professor (' + st.teacherScore + '/' + qs.length + ')';
+        } else if (st.teacherConfirmed) {
+          statusTag.textContent = 'Status: Pr\u00E1tica confirmada pelo professor';
+        }
+        if (st.feedback) {
+          var fbDiv = document.createElement('div');
+          fbDiv.className = 'teacher-feedback-display';
+          var strong = document.createElement('strong');
+          strong.textContent = 'Coment\u00E1rio do professor: ';
+          fbDiv.appendChild(strong);
+          fbDiv.appendChild(document.createTextNode(st.feedback));
+          resultBox.appendChild(fbDiv);
+        }
+      }
+
       function finish(savedState) {
         done = true;
         var okCount = 0;
         if (mode === 'graded') {
           okCount = grade();
+          appendTeacherReview(savedState || loadActivityState(lessonCode, id));
         } else if (mode === 'open') {
           renderOpenResultBox(resultBox, statusTag, savedState || loadActivityState(lessonCode, id));
         } else {
@@ -1377,6 +1509,7 @@
           resultBox.hidden = false;
           statusTag.textContent = 'Status: Praticada (autoavalia\u00E7\u00E3o)';
           statusTag.classList.add('tag-status-done');
+          appendTeacherReview(savedState || loadActivityState(lessonCode, id));
         }
         lock();
         refreshToggle();
@@ -1414,7 +1547,8 @@
           var practiceState = {
             done: true,
             vals: Array.prototype.map.call(qs, getVal),
-            checks: Array.prototype.map.call(checks, function (c) { return c.checked; })
+            checks: Array.prototype.map.call(checks, function (c) { return c.checked; }),
+            submittedAt: new Date().toISOString()
           };
           if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
           removeDraftState(lessonCode, id);
@@ -1455,7 +1589,8 @@
             done: true,
             checked: checkedOnce,
             vals: valsSnapshot,
-            checks: checksSnapshot
+            checks: checksSnapshot,
+            submittedAt: new Date().toISOString()
           };
           var okCount = finish(state);
           if (mode === 'graded') {
@@ -1540,274 +1675,669 @@
     return { score: ok, total: handler.qs.length };
   }
 
-  function collectAllStudentsData() {
-    // TODO(backend): consultar alunos, notas e produções abertas no banco de dados do servidor
-    var studentsMap = {};
-    var keyRe = /^diffusion_v2_(1[ABC])_(.+)_(1[ABC]-\d+)$/;
-    try {
-      Object.keys(localStorage).forEach(function (k) {
-        var m = k.match(keyRe);
-        if (!m) return;
-        var lc = m[1];
-        var stuCode = m[2];
-        var actId = m[3];
-        if (stuCode.indexOf('draft_') === 0 || stuCode.indexOf('visited_') === 0) return;
-        var parsed = null;
-        try { parsed = JSON.parse(localStorage.getItem(k)); } catch (e) {}
-        if (!parsed || !parsed.done) return;
-        if (!studentsMap[stuCode]) {
-          studentsMap[stuCode] = { code: stuCode, activities: {} };
-        }
-        studentsMap[stuCode].activities[actId] = { lesson: lc, state: parsed };
-      });
-    } catch (e) {}
-    return studentsMap;
+  var LESSON_ORDER = ['1A', '1B', '1C'];
+  var SKILL_LABELS = { reading: 'Reading', writing: 'Writing', speaking: 'Speaking', listening: 'Listening' };
+  var MODE_LABELS = { graded: 'Avaliada', open: 'Produ\u00E7\u00E3o escrita', practice: 'Pr\u00E1tica em aula' };
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function formatDate(iso) {
+    var d = iso ? new Date(iso) : null;
+    return d && !isNaN(d.getTime()) ? d.toLocaleDateString('pt-BR') : '\u2014';
+  }
+  function pctOf(sc) { return sc.total ? Math.round(sc.score / sc.total * 100) : 0; }
+
+  function isAnswerCorrect(q, val) {
+    var cs = q.getAttribute('data-cs') === '1';
+    var punct = q.getAttribute('data-punct') === '1';
+    var answers = (q.getAttribute('data-ans') || '').split('|').map(function (a) { return norm(a, cs, punct); });
+    return answers.indexOf(norm(val, cs, punct)) > -1;
+  }
+  function getEffectiveScore(lc, id, st) {
+    var base = computeSavedGradedScore(lc, id, st);
+    if (typeof st.teacherScore === 'number') {
+      return { score: st.teacherScore, total: base.total, adjusted: true };
+    }
+    return base;
   }
 
-  function renderTeacherDashboard() {
-    var container = document.getElementById('teacher-students-list');
-    if (!container) return;
-    container.innerHTML = '';
+  function getStudentProgress(code) {
+    var p = { done: 0, total: 0, pending: 0, gradedSum: 0, gradedTotal: 0,
+              current: null, next: null, last: null, lessons: {}, skills: {} };
+    LESSON_ORDER.forEach(function (lc) {
+      var ctrl = lessonControllers[lc];
+      if (!ctrl) return;
+      var ls = { done: 0, total: ctrl.panelHandlers.length, pending: 0, gradedSum: 0, gradedTotal: 0, items: [] };
+      ctrl.panelHandlers.forEach(function (h) {
+        var st = loadActivityStateFor(lc, code, h.id);
+        var titleEl = h.card.querySelector('.activity-title');
+        var item = { lesson: lc, id: h.id, mode: h.mode, skill: h.card.getAttribute('data-skill'),
+                     title: titleEl ? titleEl.textContent.trim() : h.id, state: st, handler: h, pending: false };
+        if (st && st.done) {
+          ls.done++;
+          if (h.mode === 'graded') {
+            item.score = getEffectiveScore(lc, h.id, st);
+            ls.gradedSum += item.score.score;
+            ls.gradedTotal += item.score.total;
+            var sk = p.skills[item.skill] || (p.skills[item.skill] = { sum: 0, total: 0 });
+            sk.sum += item.score.score;
+            sk.total += item.score.total;
+          }
+          item.pending = (h.mode === 'open' && !st.feedback) || (h.mode === 'practice' && !st.teacherConfirmed);
+          if (item.pending) ls.pending++;
+          if (st.submittedAt && (!p.last || st.submittedAt > p.last)) p.last = st.submittedAt;
+        } else if (!p.next) {
+          p.next = item;
+        }
+        ls.items.push(item);
+      });
+      p.done += ls.done;
+      p.total += ls.total;
+      p.pending += ls.pending;
+      p.gradedSum += ls.gradedSum;
+      p.gradedTotal += ls.gradedTotal;
+      if (!p.current && ls.done < ls.total) p.current = lc;
+      p.lessons[lc] = ls;
+    });
+    return p;
+  }
 
-    var studentsMap = collectAllStudentsData();
-    var codes = Object.keys(studentsMap).sort();
-
-    if (codes.length === 0) {
-      var empty = document.createElement('div');
-      empty.className = 'teacher-empty-msg';
-      empty.textContent = 'Nenhuma atividade conclu\u00EDda por alunos foi encontrada neste navegador ainda.';
-      container.appendChild(empty);
+  /* ---------- Lista de alunos ---------- */
+  function renderTeacherStudentList() {
+    var listEl = document.getElementById('teacher-student-list');
+    if (!listEl) return;
+    var searchEl = document.getElementById('student-search');
+    var infoEl = document.getElementById('student-search-info');
+    var countEl = document.getElementById('student-count');
+    var all = getStudentsOfTeacher(getTeacherEmail());
+    var rawQ = searchEl ? searchEl.value.trim() : '';
+    var q = normalizeSearch(rawQ);
+    var filtered = all.filter(function (s) {
+      return !q || normalizeSearch(s.name).indexOf(q) > -1 || normalizeSearch(s.code).indexOf(q) > -1;
+    });
+    if (countEl) countEl.textContent = '(' + all.length + ')';
+    if (infoEl) infoEl.textContent = q ? ('Exibindo ' + filtered.length + ' de ' + all.length + ' aluno(s).') : '';
+    listEl.innerHTML = '';
+    if (filtered.length === 0) {
+      listEl.appendChild(el('li', 'teacher-empty-msg', all.length === 0
+        ? 'Nenhum aluno cadastrado ainda. Use o formul\u00E1rio acima para cadastrar o primeiro.'
+        : 'Nenhum aluno encontrado para "' + rawQ + '".'));
       return;
     }
+    var lastLetter = '';
+    filtered.forEach(function (s) {
+      var letter = normalizeSearch(s.name).charAt(0).toUpperCase();
+      if (letter !== lastLetter) {
+        lastLetter = letter;
+        var sep = el('li', 'student-letter', letter);
+        sep.setAttribute('aria-hidden', 'true');
+        listEl.appendChild(sep);
+      }
+      var p = getStudentProgress(s.code);
+      var pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+      var a = el('a', 'student-row');
+      a.href = studentBase(s.code);
+      var main = el('span', 'student-row-main');
+      main.appendChild(el('strong', null, s.name));
+      main.appendChild(el('span', 'student-row-meta', s.code + ' \u2022 ' +
+        (p.current ? 'Assunto ' + p.current : 'Unidade 1 conclu\u00EDda') + ' \u2022 ' +
+        p.done + '/' + p.total + ' atividades (' + pct + '%)'));
+      a.appendChild(main);
+      var side = el('span', 'student-row-side');
+      var track = el('span', 'mini-track');
+      var fill = el('span', 'mini-fill');
+      fill.style.width = pct + '%';
+      track.appendChild(fill);
+      side.appendChild(track);
+      if (p.pending > 0) side.appendChild(el('span', 'tag tag-pending', p.pending + ' a corrigir'));
+      a.appendChild(side);
+      var li = el('li');
+      li.appendChild(a);
+      listEl.appendChild(li);
+    });
+  }
 
-    var lessonOrder = ['1A', '1B', '1C'];
-    var openActivitiesMeta = [
-      { id: '1A-5', lesson: '1A', title: '1A.5 \u2014 Mini-apresenta\u00E7\u00E3o: Novo Membro do Clube' },
-      { id: '1B-5', lesson: '1B', title: '1B.5 \u2014 Mini-apresenta\u00E7\u00E3o: Convidado Internacional' },
-      { id: '1C-5', lesson: '1C', title: '1C.5 \u2014 Sua Ficha de Inscri\u00E7\u00E3o e Apresenta\u00E7\u00E3o' }
-    ];
-    var formLabels1C5 = [
-      'First name', 'Last name', 'Country / Nationality', 'City',
-      'Age', 'Address & Zip code', 'Email address', 'Phone number'
-    ];
+  /* ---------- Bloco no estilo .unit-box ---------- */
+  function buildBlock(o) {
+    var btn = el('button', 'unit-box');
+    btn.type = 'button';
+    if (o.status === 'locked') btn.classList.add('locked');
+    if (o.status === 'soon') btn.classList.add('soon');
+    if (o.disabled) btn.disabled = true;
+    var top = el('span', 'unit-block');
+    var row = el('span', 'unit-block unit-top-row');
+    row.appendChild(el('span', 'unit-number', o.label));
+    var badge = el('span', 'unit-status-badge');
+    applyCardBadge(badge, o.status || 'available');
+    if (o.badgeText) badge.textContent = o.badgeText;
+    row.appendChild(badge);
+    top.appendChild(row);
+    if (o.topics) top.appendChild(el('span', 'unit-block unit-topics', o.topics));
+    if (o.name) top.appendChild(el('span', 'unit-block unit-name', o.name));
+    if (o.pending) top.appendChild(el('span', 'tag tag-pending block-pending', o.pending + ' a corrigir'));
+    btn.appendChild(top);
+    btn.appendChild(el('span', 'unit-block unit-footer-info', o.footer || ''));
+    if (o.href && !o.disabled) btn.setAttribute('data-teacher-href', o.href);
+    return btn;
+  }
 
-    codes.forEach(function (code) {
-      var stuData = studentsMap[code];
-      var stuName = STUDENT_DIRECTORY[code];
+  function renderTeacherPage(canonical) {
+    var tr = parseTeacherRoute(canonical);
+    if (!tr) return;
+    if (tr.page === '#/professor') renderTeacherHub();
+    else if (tr.page === '#/professor/alunos') renderTeacherStudentList();
+    else if (tr.page === '#/professor/pendentes') renderPendingPage();
+    else if (tr.page === 'aluno') renderStudentHome(tr.code);
+    else if (tr.page === 'unidade') renderStudentUnit(tr.code, tr.unit);
+    else if (tr.page === 'licao') renderStudentLesson(tr.code, tr.lesson, false);
+  }
 
-      var card = document.createElement('section');
-      card.className = 'teacher-student-card';
-
-      var header = document.createElement('div');
-      header.className = 'teacher-student-header';
-      var h2 = document.createElement('h2');
-      h2.textContent = stuName ? ('Aluno: ' + stuName + ' (' + code + ')') : ('Aluno \u2014 C\u00F3digo: ' + code);
-      header.appendChild(h2);
-
-      var summaryParts = lessonOrder.map(function (lc) {
-        var ctrl = lessonControllers[lc];
-        var total = ctrl ? ctrl.activityIds.length : 0;
-        var done = 0;
-        if (ctrl) {
-          ctrl.activityIds.forEach(function (aid) {
-            if (stuData.activities[aid]) done++;
-          });
-        }
-        return lc + ': ' + done + '/' + total;
+  /* ---------- Painel (4 blocos) ---------- */
+  function collectPendingItems(email) {
+    var out = [];
+    getStudentsOfTeacher(email).forEach(function (s) {
+      var p = getStudentProgress(s.code);
+      LESSON_ORDER.forEach(function (lc) {
+        var ls = p.lessons[lc];
+        if (!ls) return;
+        ls.items.forEach(function (it) { if (it.pending) out.push({ student: s, item: it }); });
       });
-      var summarySpan = document.createElement('span');
-      summarySpan.className = 'teacher-student-summary';
-      summarySpan.textContent = 'Progresso \u2014 ' + summaryParts.join(' \u2022 ');
-      header.appendChild(summarySpan);
-      card.appendChild(header);
+    });
+    out.sort(function (a, b) {
+      var x = a.item.state.submittedAt || '', y = b.item.state.submittedAt || '';
+      return x < y ? -1 : (x > y ? 1 : 0);   // mais antigas primeiro
+    });
+    return out;
+  }
 
-      var body = document.createElement('div');
-      body.className = 'teacher-student-body';
+  function renderTeacherHub() {
+    var box = document.getElementById('teacher-hub');
+    if (!box) return;
+    box.innerHTML = '';
+    var email = getTeacherEmail();
+    var nStudents = getStudentsOfTeacher(email).length;
+    var nPending = collectPendingItems(email).length;
+    box.appendChild(buildBlock({ label: 'Cadastro', badgeText: 'Novo aluno',
+      name: 'Cadastrar novo aluno', topics: 'Gera o c\u00F3digo de acesso do aluno',
+      footer: 'Abrir formul\u00E1rio', href: '#/professor/cadastrar' }));
+    box.appendChild(buildBlock({ label: 'Alunos', badgeText: nStudents + ' cadastrado(s)',
+      name: 'Meus alunos', topics: 'Lista alfab\u00E9tica com pesquisa',
+      footer: 'Ver evolu\u00E7\u00E3o por unidade e assunto', href: '#/professor/alunos' }));
+    box.appendChild(buildBlock({ label: 'Corre\u00E7\u00F5es', status: nPending ? 'progress' : 'done',
+      badgeText: nPending ? nPending + ' pendente(s)' : 'Em dia',
+      name: 'Corre\u00E7\u00F5es pendentes', topics: 'Produ\u00E7\u00F5es escritas e pr\u00E1ticas de speaking',
+      footer: nPending ? 'Clique para corrigir' : 'Nenhuma pend\u00EAncia', href: '#/professor/pendentes' }));
+    box.appendChild(buildBlock({ label: 'Material', badgeText: 'Consulta',
+      name: 'Gabarito do Professor', topics: 'Respostas de apoio para atividades em aula',
+      footer: 'Abrir gabaritos', href: '#/professor/gabaritos' }));
+  }
 
-      // 1. Notas das atividades graded
-      var gradedSec = document.createElement('div');
-      var h3Graded = document.createElement('h3');
-      h3Graded.className = 'teacher-sub-h3';
-      h3Graded.textContent = 'Notas das atividades avaliadas (graded)';
-      gradedSec.appendChild(h3Graded);
+  /* ---------- Correções pendentes ---------- */
+  function renderPendingPage() {
+    var listEl = document.getElementById('pending-list');
+    var info = document.getElementById('pending-info');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    var rows = collectPendingItems(getTeacherEmail());
+    if (info) {
+      info.textContent = rows.length
+        ? rows.length + ' atividade(s) aguardando sua corre\u00E7\u00E3o, das mais antigas para as mais recentes.'
+        : '';
+    }
+    if (!rows.length) {
+      listEl.appendChild(el('li', 'teacher-empty-msg', 'Tudo em dia! Nenhuma corre\u00E7\u00E3o pendente.'));
+      return;
+    }
+    rows.forEach(function (r) {
+      var a = el('a', 'student-row');
+      a.href = studentBase(r.student.code) + '/licao/' + r.item.lesson;
+      a.addEventListener('click', function () { pendingFocus = r.item.id; });
+      var main = el('span', 'student-row-main');
+      main.appendChild(el('strong', null, r.student.name + ' \u2014 ' + r.item.title));
+      main.appendChild(el('span', 'student-row-meta', MODE_LABELS[r.item.mode] + ' \u2022 Assunto ' +
+        r.item.lesson + ' \u2022 entregue em ' + formatDate(r.item.state.submittedAt)));
+      a.appendChild(main);
+      a.appendChild(el('span', 'tag tag-pending', r.item.mode === 'open' ? 'Corrigir texto' : 'Confirmar pr\u00E1tica'));
+      var li = el('li');
+      li.appendChild(a);
+      listEl.appendChild(li);
+    });
+  }
 
-      var gradedRows = [];
-      lessonOrder.forEach(function (lc) {
-        var ctrl = lessonControllers[lc];
-        if (!ctrl) return;
-        ctrl.panelHandlers.forEach(function (ph) {
-          if (ph.mode === 'graded' && stuData.activities[ph.id]) {
-            var sc = computeSavedGradedScore(lc, ph.id, stuData.activities[ph.id].state);
-            gradedRows.push({ id: ph.id.replace('-', '.'), score: sc.score, total: sc.total });
+  /* ---------- Resumo do aluno (reaproveitado) ---------- */
+  function buildStudentSummary(s, p) {
+    var wrap = el('div');
+    wrap.appendChild(el('p', 'professor-lead',
+      'C\u00F3digo de acesso: ' + s.code + (s.email ? ' \u2022 ' + s.email : '') +
+      ' \u2022 Cadastrado em ' + formatDate(s.createdAt) +
+      (p.last ? ' \u2022 \u00DAltima entrega: ' + formatDate(p.last) : ' \u2022 Nenhuma entrega ainda')));
+    var grid = el('div', 'stat-grid');
+    [
+      ['Onde est\u00E1', p.current ? 'Unidade 1 \u2022 Assunto ' + p.current : 'Unidade 1 conclu\u00EDda'],
+      ['Pr\u00F3xima atividade', p.next ? p.next.title : '\u2014'],
+      ['Atividades feitas', p.done + ' de ' + p.total],
+      ['M\u00E9dia (avaliadas)', p.gradedTotal ? Math.round(p.gradedSum / p.gradedTotal * 100) + '%' : '\u2014'],
+      ['A corrigir', String(p.pending)]
+    ].forEach(function (pair) {
+      var c = el('div', 'stat-card');
+      c.appendChild(el('span', 'stat-label', pair[0]));
+      c.appendChild(el('strong', 'stat-value', pair[1]));
+      grid.appendChild(c);
+    });
+    wrap.appendChild(grid);
+    return wrap;
+  }
+  function buildSkillSection(p) {
+    var det = el('details', 'support-material mt-4');
+    det.appendChild(el('summary', null, 'Desempenho por habilidade (atividades avaliadas)'));
+    var body = el('div', 'support-material-body');
+    Object.keys(SKILL_LABELS).forEach(function (sk) {
+      var d = p.skills[sk];
+      var pct = d && d.total ? Math.round(d.sum / d.total * 100) : null;
+      var row = el('div', 'skill-bar-row');
+      row.appendChild(el('span', null, SKILL_LABELS[sk]));
+      var track = el('span', 'mini-track');
+      var fill = el('span', 'mini-fill');
+      fill.style.width = (pct || 0) + '%';
+      track.appendChild(fill);
+      row.appendChild(track);
+      row.appendChild(el('span', null, pct === null ? 'sem dados' : pct + '%'));
+      body.appendChild(row);
+    });
+    det.appendChild(body);
+    return det;
+  }
+
+  /* ---------- Aluno: blocos das unidades ---------- */
+  function renderStudentHome(code) {
+    var s = getStudent(code);
+    var box = document.getElementById('student-home');
+    var title = document.getElementById('student-home-title');
+    if (!s || !box) return;
+    title.textContent = s.name;
+    box.innerHTML = '';
+    var p = getStudentProgress(code);
+    box.appendChild(buildStudentSummary(s, p));
+    box.appendChild(el('h2', 'section-title mt-4', 'Unidades do curso'));
+    var grid = el('div', 'units-grid-6');
+    getUnitsStatusFor(code).forEach(function (u) {
+      var pend = 0;
+      u.lessons.forEach(function (lc) { if (p.lessons[lc]) pend += p.lessons[lc].pending; });
+      var footer = u.status === 'locked' ? 'Bloqueada para o aluno (requer Unidade ' + (u.num - 1) + ')'
+        : u.status === 'soon' ? 'Em breve \u2014 conte\u00FAdo em prepara\u00E7\u00E3o'
+        : u.done + '/' + u.total + ' atividades conclu\u00EDdas';
+      grid.appendChild(buildBlock({
+        label: 'Unidade ' + u.num, status: u.status,
+        topics: readBoxText('box-u' + u.num, 'unit-topics'),
+        name: readBoxText('box-u' + u.num, 'unit-name'),
+        footer: footer, pending: pend,
+        disabled: u.status === 'locked' || u.status === 'soon',
+        href: studentBase(code) + '/unidade/' + u.num
+      }));
+    });
+    box.appendChild(grid);
+    box.appendChild(buildSkillSection(p));
+  }
+
+  /* ---------- Aluno: blocos dos assuntos da unidade ---------- */
+  function renderStudentUnit(code, num) {
+    var s = getStudent(code);
+    var box = document.getElementById('student-unit');
+    var title = document.getElementById('student-unit-title');
+    var back = document.getElementById('student-unit-back');
+    var meta = UNITS_META[num - 1];
+    if (!s || !box || !meta) return;
+    title.textContent = s.name + ' \u2014 Unidade ' + num;
+    if (back) {
+      back.href = studentBase(code);
+      back.textContent = '\u2190 Voltar \u00E0s unidades de ' + s.name;
+    }
+    box.innerHTML = '';
+    var p = getStudentProgress(code);
+    box.appendChild(el('p', 'professor-lead', readBoxText('box-u' + num, 'unit-name') +
+      '. Escolha um assunto para ver as atividades, notas e corre\u00E7\u00F5es do aluno.'));
+    var grid = el('div', 'units-grid-3');
+    meta.lessons.forEach(function (lc) {
+      var ls = p.lessons[lc] || { done: 0, total: 0, pending: 0, gradedSum: 0, gradedTotal: 0 };
+      var status = ls.total && ls.done >= ls.total ? 'done' : (ls.done > 0 ? 'progress' : 'available');
+      var avg = ls.gradedTotal ? ' \u2022 m\u00E9dia ' + Math.round(ls.gradedSum / ls.gradedTotal * 100) + '%' : '';
+      grid.appendChild(buildBlock({
+        label: 'Unidade ' + num + ' \u2022 ' + lc, status: status,
+        topics: readBoxText('box-' + lc.toLowerCase(), 'unit-topics'),
+        name: readBoxText('box-' + lc.toLowerCase(), 'unit-name'),
+        footer: ls.done + '/' + ls.total + ' atividades' + avg,
+        pending: ls.pending,
+        href: studentBase(code) + '/licao/' + lc
+      }));
+    });
+    box.appendChild(grid);
+  }
+
+  /* ---------- Aluno: atividades de um assunto ---------- */
+  function renderStudentLesson(code, lc, keepFilter) {
+    var s = getStudent(code);
+    var box = document.getElementById('student-lesson');
+    var title = document.getElementById('student-lesson-title');
+    var back = document.getElementById('student-lesson-back');
+    if (!s || !box) return;
+    if (!keepFilter) teacherLessonFilter = 'all';
+    var unit = parseInt(lc, 10);
+    var p = getStudentProgress(code);
+    var ls = p.lessons[lc];
+    if (!ls) return;
+    title.textContent = s.name + ' \u2014 Assunto ' + lc;
+    if (back) {
+      back.href = studentBase(code) + '/unidade/' + unit;
+      back.textContent = '\u2190 Voltar aos assuntos da Unidade ' + unit;
+    }
+    box.innerHTML = '';
+
+    var lessonSec = document.querySelector('.view-licao[data-lesson="' + lc + '"]');
+    var lessonH1 = lessonSec ? lessonSec.querySelector('.unit-panel-header h1') : null;
+    box.appendChild(el('p', 'professor-lead', (lessonH1 ? lessonH1.textContent.trim() + ' \u2022 ' : '') +
+      readBoxText('box-' + lc.toLowerCase(), 'unit-topics')));
+
+    var grid = el('div', 'stat-grid');
+    [
+      ['Conclu\u00EDdas', ls.done + ' de ' + ls.total],
+      ['M\u00E9dia (avaliadas)', ls.gradedTotal ? Math.round(ls.gradedSum / ls.gradedTotal * 100) + '%' : '\u2014'],
+      ['A corrigir', String(ls.pending)]
+    ].forEach(function (pair) {
+      var c = el('div', 'stat-card');
+      c.appendChild(el('span', 'stat-label', pair[0]));
+      c.appendChild(el('strong', 'stat-value', pair[1]));
+      grid.appendChild(c);
+    });
+    box.appendChild(grid);
+
+    // Filtro por habilidade + "só pendentes"
+    var bar = el('div', 'filter-row');
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', 'Filtrar atividades do aluno');
+    bar.appendChild(el('span', 'filter-title', 'Mostrar:'));
+    [['all', 'Todas'], ['reading', 'Reading'], ['writing', 'Writing'], ['speaking', 'Speaking'],
+     ['listening', 'Listening'], ['pending', 'A corrigir']].forEach(function (f) {
+      var b = el('button', 'filter-btn' + (teacherLessonFilter === f[0] ? ' active' : ''), f[1]);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', teacherLessonFilter === f[0] ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        teacherLessonFilter = f[0];
+        renderStudentLesson(code, lc, true);
+      });
+      bar.appendChild(b);
+    });
+    box.appendChild(bar);
+
+    var list = el('div', 'teacher-lesson-list');
+    var shown = 0;
+    ls.items.forEach(function (item) {
+      var f = teacherLessonFilter;
+      if (f === 'pending' ? !item.pending : (f !== 'all' && item.skill !== f)) return;
+      list.appendChild(buildActivityReview(code, item));
+      shown++;
+    });
+    if (!shown) list.appendChild(el('p', 'teacher-empty-msg', 'Nenhuma atividade para este filtro.'));
+    box.appendChild(list);
+
+    // Navegação entre assuntos da mesma unidade
+    var lessons = UNITS_META[unit - 1] ? UNITS_META[unit - 1].lessons : [];
+    var idx = lessons.indexOf(lc);
+    var pager = el('nav', 'lesson-pager');
+    pager.setAttribute('aria-label', 'Navega\u00E7\u00E3o entre assuntos do aluno');
+    var prev = el('a', 'btn-action btn-secondary pager-btn',
+      idx > 0 ? '\u2190 Assunto anterior (' + lessons[idx - 1] + ')' : '\u2190 Assuntos da Unidade ' + unit);
+    prev.href = idx > 0 ? studentBase(code) + '/licao/' + lessons[idx - 1] : studentBase(code) + '/unidade/' + unit;
+    pager.appendChild(prev);
+    if (idx > -1 && idx < lessons.length - 1) {
+      var next = el('a', 'btn-action btn-primary pager-btn', 'Pr\u00F3ximo assunto (' + lessons[idx + 1] + ' \u2192)');
+      next.href = studentBase(code) + '/licao/' + lessons[idx + 1];
+      pager.appendChild(next);
+    }
+    box.appendChild(pager);
+
+    // Vindo de "Correções pendentes": abre e rola até a atividade
+    if (pendingFocus) {
+      var target = document.getElementById('rev-' + code + '-' + pendingFocus);
+      pendingFocus = '';
+      if (target) {
+        target.open = true;
+        setTimeout(function () {
+          if (typeof target.scrollIntoView === 'function') {
+            target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
           }
-        });
-      });
+        }, 0);
+      }
+    }
+  }
 
-      if (gradedRows.length === 0) {
-        var noGraded = document.createElement('p');
-        noGraded.className = 'ex-instr';
-        noGraded.textContent = 'Nenhuma atividade avaliada conclu\u00EDda at\u00E9 o momento.';
-        gradedSec.appendChild(noGraded);
+  function buildActivityReview(code, item) {
+    var st = item.state;
+    var wrap = el('div', 'teacher-open-item');
+    var head = el('div', 'teacher-open-head');
+    head.appendChild(el('strong', null, item.title));
+    var text = 'Pendente', cls = 'tag tag-mode';
+    if (st && st.done) {
+      if (item.mode === 'graded') {
+        text = item.score.score + '/' + item.score.total + ' (' + pctOf(item.score) + '%)' + (item.score.adjusted ? ' \u2022 ajustada' : '');
+        cls = 'tag tag-status-done';
+      } else if (item.mode === 'open') {
+        text = st.feedback ? 'Corrigida' : 'Aguardando corre\u00E7\u00E3o';
+        cls = st.feedback ? 'tag tag-status-done' : 'tag tag-pending';
       } else {
-        var tblWrap = document.createElement('div');
-        tblWrap.className = 'table-scroll';
-        var tbl = document.createElement('table');
-        tbl.className = 'contractions';
-        var thead = document.createElement('thead');
-        var trH = document.createElement('tr');
-        ['Atividade', 'Acertos', 'Percentual'].forEach(function (lbl) {
-          var th = document.createElement('th');
-          th.textContent = lbl;
-          trH.appendChild(th);
-        });
-        thead.appendChild(trH);
-        tbl.appendChild(thead);
-        var tbody = document.createElement('tbody');
-        gradedRows.forEach(function (row) {
-          var tr = document.createElement('tr');
-          var tdId = document.createElement('td');
-          tdId.textContent = row.id;
-          var tdSc = document.createElement('td');
-          tdSc.textContent = row.score + ' de ' + row.total;
-          var tdPct = document.createElement('td');
-          tdPct.textContent = (row.total > 0 ? Math.round((row.score / row.total) * 100) : 0) + '%';
-          tr.appendChild(tdId);
-          tr.appendChild(tdSc);
-          tr.appendChild(tdPct);
-          tbody.appendChild(tr);
-        });
-        tbl.appendChild(tbody);
-        tblWrap.appendChild(tbl);
-        gradedSec.appendChild(tblWrap);
+        text = st.teacherConfirmed ? 'Pr\u00E1tica confirmada' : 'Aguardando confirma\u00E7\u00E3o';
+        cls = st.teacherConfirmed ? 'tag tag-status-done' : 'tag tag-pending';
       }
-      body.appendChild(gradedSec);
+    }
+    head.appendChild(el('span', cls, text));
+    wrap.appendChild(head);
+    wrap.appendChild(el('p', 'ex-instr', SKILL_LABELS[item.skill] + ' \u2022 ' + MODE_LABELS[item.mode] +
+      (st && st.submittedAt ? ' \u2022 entregue em ' + formatDate(st.submittedAt) : '')));
+    if (!st || !st.done) return wrap;
 
-      // 2. Respostas anotadas no Cartão B da 1B.6 (se enviado)
-      if (stuData.activities['1B-6'] && stuData.activities['1B-6'].state.vals) {
-        var vals1B6 = stuData.activities['1B-6'].state.vals;
-        var cardBSec = document.createElement('div');
-        var h3CardB = document.createElement('h3');
-        h3CardB.className = 'teacher-sub-h3';
-        h3CardB.textContent = 'Anota\u00E7\u00F5es do aluno na 1B.6 (Cart\u00E3o B)';
-        cardBSec.appendChild(h3CardB);
-        var pCardB = document.createElement('p');
-        pCardB.className = 'ex-instr';
-        pCardB.textContent = 'Hana: ' + (vals1B6[0] || '\u2014') + ' / ' + (vals1B6[1] || '\u2014') +
-          ' | Pedro: ' + (vals1B6[2] || '\u2014') + ' / ' + (vals1B6[3] || '\u2014');
-        cardBSec.appendChild(pCardB);
-        body.appendChild(cardBSec);
+    var det = el('details', 'dict');
+    det.id = 'rev-' + code + '-' + item.id;
+    det.appendChild(el('summary', null, 'Ver respostas e corrigir'));
+    var inner = el('div', 'review-body');
+    inner.appendChild(buildAnswersView(item));
+    inner.appendChild(buildCorrectionForm(code, item));
+    det.appendChild(inner);
+    wrap.appendChild(det);
+    return wrap;
+  }
+
+  function displayAnswer(q, v) {
+    if (!v) return '(em branco)';
+    var t = q.getAttribute('data-type'), i;
+    if (t === 'radio') {
+      var radios = q.querySelectorAll('input');
+      for (i = 0; i < radios.length; i++) {
+        if (radios[i].value === v && radios[i].parentNode) return radios[i].parentNode.textContent.trim();
       }
+    } else if (t === 'select') {
+      var opts = q.options || q.querySelectorAll('option');
+      for (i = 0; i < opts.length; i++) if (opts[i].value === v) return opts[i].textContent;
+    } else if (t === 'stress' || t === 'multi') {
+      return v.split(',').map(function (idx) {
+        var c = q.querySelector('.chip[data-idx="' + idx + '"]');
+        return c ? c.textContent : idx;
+      }).join(' + ');
+    }
+    return v;
+  }
 
-      // 3. Produções escritas abertas (1A.5, 1B.5, 1C.5)
-      var openSec = document.createElement('div');
-      var h3Open = document.createElement('h3');
-      h3Open.className = 'teacher-sub-h3';
-      h3Open.textContent = 'Produ\u00E7\u00F5es escritas (open)';
-      openSec.appendChild(h3Open);
-
-      var hasAnyOpen = false;
-      openActivitiesMeta.forEach(function (meta) {
-        var entry = stuData.activities[meta.id];
-        if (!entry) return;
-        hasAnyOpen = true;
-        var st = entry.state;
-
-        var box = document.createElement('div');
-        box.className = 'teacher-open-item';
-
-        var headRow = document.createElement('div');
-        headRow.className = 'teacher-open-head';
-        var strongTitle = document.createElement('strong');
-        strongTitle.textContent = meta.title;
-        headRow.appendChild(strongTitle);
-
-        var statusBadge = document.createElement('span');
-        statusBadge.className = 'tag ' + (st.feedback ? 'tag-status-done' : 'tag-mode');
-        statusBadge.textContent = st.feedback ? 'Corrigida' : 'Aguardando corre\u00E7\u00E3o';
-        headRow.appendChild(statusBadge);
-        box.appendChild(headRow);
-
-        var paper = document.createElement('div');
-        paper.className = 'paper';
-        paper.setAttribute('lang', 'en');
-        var vals = st.vals || [];
-        if (meta.id === '1C-5' && vals.length > 1) {
-          for (var i = 0; i < formLabels1C5.length; i++) {
-            var pField = document.createElement('p');
-            var bLbl = document.createElement('strong');
-            bLbl.textContent = formLabels1C5[i] + ': ';
-            pField.appendChild(bLbl);
-            pField.appendChild(document.createTextNode(vals[i] || ''));
-            paper.appendChild(pField);
-          }
-          var pEssay = document.createElement('p');
-          pEssay.textContent = vals[vals.length - 1] || '';
-          paper.appendChild(pEssay);
-        } else {
-          var pText = document.createElement('p');
-          pText.textContent = vals[0] || '';
-          paper.appendChild(pText);
+  function buildAnswersView(item) {
+    var st = item.state, qs = item.handler.qs, vals = st.vals || [];
+    var out = el('div');
+    var cleanLabel = function (q, i) {
+      return (q.getAttribute('aria-label') || ('Quest\u00E3o ' + (i + 1))).replace(/^\d[A-Z]\.\d+\s*(\u2014\s*)?/, '');
+    };
+    if (item.mode === 'open') {
+      var paper = el('div', 'paper');
+      paper.setAttribute('lang', 'en');
+      Array.prototype.forEach.call(qs, function (q, i) {
+        var pEl = el('p');
+        if (qs.length > 1) pEl.appendChild(el('strong', null, cleanLabel(q, i) + ': '));
+        pEl.appendChild(document.createTextNode(vals[i] || ''));
+        paper.appendChild(pEl);
+      });
+      out.appendChild(paper);
+      return out;
+    }
+    if (qs.length) {
+      var tw = el('div', 'table-scroll');
+      var tbl = el('table', 'contractions');
+      var trh = el('tr');
+      (item.mode === 'graded' ? ['Quest\u00E3o', 'Resposta do aluno', 'Correta', 'Resultado'] : ['Campo', 'Resposta do aluno'])
+        .forEach(function (c) { trh.appendChild(el('th', null, c)); });
+      var thead = el('thead'); thead.appendChild(trh); tbl.appendChild(thead);
+      var tb = el('tbody');
+      Array.prototype.forEach.call(qs, function (q, i) {
+        var v = vals[i] || '';
+        var tr = el('tr');
+        tr.appendChild(el('td', null, cleanLabel(q, i)));
+        tr.appendChild(el('td', null, displayAnswer(q, v)));
+        if (item.mode === 'graded') {
+          var ok = isAnswerCorrect(q, v);
+          tr.appendChild(el('td', null, q.getAttribute('data-show') || (q.getAttribute('data-ans') || '').split('|')[0]));
+          tr.appendChild(el('td', ok ? 'cell-ok' : 'cell-bad', ok ? '\u2714 Certa' : '\u2718 Errada'));
         }
-        box.appendChild(paper);
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb); tw.appendChild(tbl); out.appendChild(tw);
+    }
+    if (item.mode === 'practice') {
+      out.appendChild(el('p', 'teacher-sub-h3', 'Autoavalia\u00E7\u00E3o do aluno'));
+      var ul = el('ul', 'ex-list');
+      Array.prototype.forEach.call(item.handler.card.querySelectorAll('.chk'), function (lbl, i) {
+        ul.appendChild(el('li', null, (st.checks && st.checks[i] ? '\u2611 ' : '\u2610 ') + lbl.textContent.trim()));
+      });
+      out.appendChild(ul);
+    }
+    return out;
+  }
 
-        var fbInputId = 'fb-' + code + '-' + meta.id;
-        var lbl = document.createElement('label');
-        lbl.className = 'teacher-feedback-label';
-        lbl.setAttribute('for', fbInputId);
-        lbl.textContent = 'Coment\u00E1rio e corre\u00E7\u00E3o do professor:';
-        box.appendChild(lbl);
+  function buildCorrectionForm(code, item) {
+    var st = item.state, uid = code + '-' + item.id;
+    var box = el('div', 'correction-box');
+    var scoreInput = null;
+    if (item.mode === 'graded') {
+      var lblS = el('label', 'teacher-feedback-label',
+        'Nota ajustada (0 a ' + item.score.total + ') \u2014 vazio = corre\u00E7\u00E3o autom\u00E1tica:');
+      lblS.setAttribute('for', 'score-' + uid);
+      scoreInput = el('input', 'teacher-score-input');
+      scoreInput.type = 'number'; scoreInput.id = 'score-' + uid;
+      scoreInput.min = '0'; scoreInput.max = String(item.score.total); scoreInput.step = '1';
+      if (typeof st.teacherScore === 'number') scoreInput.value = String(st.teacherScore);
+      box.appendChild(lblS); box.appendChild(scoreInput);
+    }
+    var lbl = el('label', 'teacher-feedback-label', 'Coment\u00E1rio e corre\u00E7\u00E3o para o aluno:');
+    lbl.setAttribute('for', 'fb-' + uid);
+    var ta = el('textarea', 'teacher-feedback-input');
+    ta.id = 'fb-' + uid; ta.rows = 3; ta.value = st.feedback || '';
+    ta.placeholder = 'Escreva elogios, corre\u00E7\u00F5es e sugest\u00F5es...';
+    box.appendChild(lbl); box.appendChild(ta);
 
-        var textarea = document.createElement('textarea');
-        textarea.setAttribute('id', fbInputId);
-        textarea.className = 'teacher-feedback-input';
-        textarea.rows = 3;
-        textarea.placeholder = 'Escreva elogios, corre\u00E7\u00F5es e sugest\u00F5es para o aluno...';
-        textarea.value = st.feedback || '';
-        box.appendChild(textarea);
+    var actions = el('div', 'teacher-feedback-actions');
+    var saveBtn = el('button', 'btn-action btn-primary', item.mode === 'practice' ? 'Confirmar pr\u00E1tica e salvar' : 'Salvar corre\u00E7\u00E3o');
+    saveBtn.type = 'button';
+    var reopenBtn = el('button', 'btn-action btn-secondary', 'Liberar refa\u00E7\u00E3o');
+    reopenBtn.type = 'button';
+    var msg = el('span', 'feedback-saved-msg');
+    msg.setAttribute('role', 'status');
+    actions.appendChild(saveBtn); actions.appendChild(reopenBtn); actions.appendChild(msg);
+    box.appendChild(actions);
 
-        var actRow = document.createElement('div');
-        actRow.className = 'teacher-feedback-actions';
-        var saveBtn = document.createElement('button');
-        saveBtn.type = 'button';
-        saveBtn.className = 'btn-action btn-primary save-feedback-btn';
-        saveBtn.textContent = 'Devolver corre\u00E7\u00E3o';
-        actRow.appendChild(saveBtn);
-
-        var savedMsg = document.createElement('span');
-        savedMsg.className = 'feedback-saved-msg';
-        savedMsg.setAttribute('role', 'status');
-        actRow.appendChild(savedMsg);
-        box.appendChild(actRow);
-
-        saveBtn.addEventListener('click', function () {
-          var fbText = textarea.value.trim();
-          if (!fbText) {
-            uiAlert('Escreva um coment\u00E1rio para o aluno antes de devolver a corre\u00E7\u00E3o.');
+    saveBtn.addEventListener('click', function () {
+      var latest = loadActivityStateFor(item.lesson, code, item.id) || st;
+      var fb = ta.value.trim();
+      if (item.mode === 'open' && !fb) { uiAlert('Escreva um coment\u00E1rio antes de devolver a corre\u00E7\u00E3o.'); return; }
+      if (scoreInput) {
+        var raw = scoreInput.value.trim();
+        if (raw === '') {
+          delete latest.teacherScore;
+        } else {
+          var n = Number(raw);
+          if (!isFinite(n) || n < 0 || n > item.score.total || Math.floor(n) !== n) {
+            uiAlert('A nota deve ser um n\u00FAmero inteiro entre 0 e ' + item.score.total + '.');
             return;
           }
-          // TODO(backend): enviar feedback para API e notificar o aluno
-          var latest = loadActivityStateFor(meta.lesson, code, meta.id) || st;
-          latest.feedback = fbText;
-          latest.reviewedAt = new Date().toISOString();
-          saveActivityStateFor(meta.lesson, code, meta.id, latest);
-          statusBadge.className = 'tag tag-status-done';
-          statusBadge.textContent = 'Corrigida';
-          savedMsg.textContent = 'Corre\u00E7\u00E3o devolvida com sucesso!';
-        });
-
-        openSec.appendChild(box);
-      });
-
-      if (!hasAnyOpen) {
-        var noOpen = document.createElement('p');
-        noOpen.className = 'ex-instr';
-        noOpen.textContent = 'Nenhuma produ\u00E7\u00E3o escrita enviada por este aluno ainda.';
-        openSec.appendChild(noOpen);
+          latest.teacherScore = n;
+        }
       }
+      if (fb) latest.feedback = fb; else delete latest.feedback;
+      if (item.mode === 'practice') latest.teacherConfirmed = true;
+      latest.reviewedAt = new Date().toISOString();
+      // TODO(backend): enviar correção para a API e notificar o aluno
+      saveActivityStateFor(item.lesson, code, item.id, latest);
+      renderStudentLesson(code, item.lesson, true);
+      var d = document.getElementById('rev-' + uid);
+      if (d) {
+        d.open = true;
+        var lessonDet = d.parentNode.closest('details.support-material');
+        if (lessonDet) lessonDet.open = true;
+        var m = d.querySelector('.feedback-saved-msg');
+        if (m) m.textContent = 'Corre\u00E7\u00E3o salva!';
+      }
+    });
 
-      body.appendChild(openSec);
-      card.appendChild(body);
-      container.appendChild(card);
+    reopenBtn.addEventListener('click', function () {
+      uiConfirm('Liberar a refa\u00E7\u00E3o de "' + item.title + '"? As respostas e a nota atuais ser\u00E3o apagadas.').then(function (ok) {
+        if (!ok) return;
+        // TODO(backend): registrar histórico de tentativas antes de liberar refação
+        try {
+          localStorage.removeItem(getLessonPrefixFor(item.lesson, code) + item.id);
+          localStorage.removeItem('diffusion_v2_draft_' + item.lesson + '_' + code + '_' + item.id);
+        } catch (e) {}
+        renderStudentLesson(code, item.lesson, true);
+      });
+    });
+    return box;
+  }
+
+  /* ---------- Cadastro + busca ---------- */
+  function initTeacherArea() {
+    document.addEventListener('click', function (e) {
+      var blk = e.target.closest ? e.target.closest('[data-teacher-href]') : null;
+      if (blk && !blk.disabled) window.location.hash = blk.getAttribute('data-teacher-href');
+    });
+    var form = document.getElementById('new-student-form');
+    var nameEl = document.getElementById('new-student-name');
+    var emailEl = document.getElementById('new-student-email');
+    var statusEl = document.getElementById('new-student-status');
+    var searchEl = document.getElementById('student-search');
+    if (searchEl) searchEl.addEventListener('input', renderTeacherStudentList);
+    if (!form) return;
+    var setMsg = function (text, isError) {
+      statusEl.textContent = text;
+      statusEl.className = 'form-msg' + (isError ? ' form-msg-error' : '');
+    };
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = nameEl.value.replace(/\s+/g, ' ').trim();
+      var email = emailEl.value.trim().toLowerCase();
+      if (name.length < 3) { setMsg('Informe o nome completo do aluno.', true); nameEl.focus(); return; }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg('E-mail inv\u00E1lido.', true); emailEl.focus(); return; }
+      var teacher = getTeacherEmail();
+      var dup = getStudentsOfTeacher(teacher).some(function (s) { return normalizeSearch(s.name) === normalizeSearch(name); });
+      var go = dup ? uiConfirm('J\u00E1 existe um aluno chamado "' + name + '". Cadastrar mesmo assim?') : Promise.resolve(true);
+      go.then(function (ok) {
+        if (!ok) return;
+        var code = generateStudentCode();
+        var map = loadStudents();
+        map[code] = { code: code, name: name, email: email, teacher: teacher, createdAt: new Date().toISOString() };
+        saveStudents(map);
+        form.reset();
+        setMsg(name + ' cadastrado(a)! C\u00F3digo de acesso do aluno: ' + code, false);
+        statusEl.appendChild(document.createTextNode(' '));
+        var goLink = el('a', 'form-msg-link', 'Abrir p\u00E1gina do aluno \u2192');
+        goLink.href = studentBase(code);
+        statusEl.appendChild(goLink);
+        renderTeacherStudentList();
+      });
     });
   }
 
@@ -1849,6 +2379,15 @@
         event.preventDefault();
         var code = studentInput ? studentInput.value.trim().toUpperCase() : '';
         if (!code) return;
+        var studentStatus = document.getElementById('student-login-status');
+        if (!getStudent(code)) {
+          if (studentStatus) {
+            studentStatus.textContent = 'C\u00F3digo n\u00E3o encontrado. Confira o c\u00F3digo com seu professor.';
+            studentStatus.hidden = false;
+          }
+          return;
+        }
+        if (studentStatus) studentStatus.hidden = true;
         try {
           localStorage.removeItem(TEACHER_STORAGE_KEY);
           localStorage.setItem(STORAGE_KEY, code);
@@ -1876,18 +2415,23 @@
         event.preventDefault();
         var email = teacherEmailInput ? teacherEmailInput.value.trim().toLowerCase() : '';
         var pass = teacherPassInput ? teacherPassInput.value : '';
-        if (email === TEST_TEACHER_EMAIL && pass.length > 0) {
+        var teacher = TEACHERS[email];
+        if (teacher && teacher.password === pass) {
           // TODO(backend): validar credenciais do professor no servidor com sessão segura
           if (teacherStatus) teacherStatus.hidden = true;
           try {
             localStorage.removeItem(STORAGE_KEY);
-            localStorage.setItem(TEACHER_STORAGE_KEY, TEST_TEACHER_EMAIL);
+            localStorage.setItem(TEACHER_STORAGE_KEY, email);
           } catch (e) {}
           lastSyncedStudentCode = '';
+          if (teacherPassInput) teacherPassInput.value = '';
           window.location.hash = '#/professor';
           return;
         }
-        showTeacherDevMsg(event);
+        if (teacherStatus) {
+          teacherStatus.textContent = 'E-mail ou senha inv\u00E1lidos.';
+          teacherStatus.hidden = false;
+        }
       });
 
       teacherForm.querySelectorAll('.box-footer-links a').forEach(function (link) {
@@ -1938,16 +2482,57 @@
     if (/^#\/licao\/1[abc]$/i.test(rawHash)) {
       return '#/licao/' + rawHash.slice(-2).toUpperCase();
     }
-    if (rawHash.toLowerCase() === '#/professor') return '#/professor';
+    if (/^#\/professor(\/.*)?$/i.test(rawHash)) {
+      var low = rawHash.toLowerCase();
+      if (TEACHER_PAGES[low]) return low;
+      var mA = rawHash.match(/^#\/professor\/aluno\/([A-Za-z0-9-]+)(\/unidade\/(\d+)|\/licao\/(\d[A-Za-z]))?$/i);
+      if (mA) {
+        var base = '#/professor/aluno/' + mA[1].toUpperCase();
+        if (mA[4]) return base + '/licao/' + mA[4].toUpperCase();
+        if (mA[3]) return base + '/unidade/' + parseInt(mA[3], 10);
+        return base;
+      }
+      return '#/professor';
+    }
     return ROUTES[rawHash] ? rawHash : '#/login';
+  }
+
+  function getRouteInfo(canonical) {
+    if (isTeacherRoute(canonical)) {
+      var tr = parseTeacherRoute(canonical) || { page: '#/professor' };
+      if (TEACHER_PAGES[tr.page]) {
+        return { view: TEACHER_PAGES[tr.page].view, title: 'Diffusion \u2014 ' + TEACHER_PAGES[tr.page].title };
+      }
+      var nm = getStudentName(tr.code) || tr.code;
+      if (tr.page === 'licao') return { view: 'professor-aluno-licao', title: 'Diffusion \u2014 ' + nm + ' \u2022 ' + tr.lesson };
+      if (tr.page === 'unidade') return { view: 'professor-aluno-unidade', title: 'Diffusion \u2014 ' + nm + ' \u2022 Unidade ' + tr.unit };
+      return { view: 'professor-aluno', title: 'Diffusion \u2014 ' + nm };
+    }
+    return ROUTES[canonical];
   }
 
   function handleRoute() {
     var rawHash = window.location.hash;
     var canonical = normalizeHash(rawHash);
 
-    if (canonical === '#/professor') {
-      if (!hasTeacherSession()) canonical = '#/login';
+    if (isTeacherRoute(canonical)) {
+      if (!hasTeacherSession()) {
+        canonical = '#/login';
+      } else {
+        var tr = parseTeacherRoute(canonical);
+        if (!tr) {
+          canonical = '#/professor';
+        } else if (tr.code) {
+          var stRoute = getStudent(tr.code);
+          if (!stRoute || stRoute.teacher !== getTeacherEmail()) {
+            canonical = '#/professor/alunos';            // só alunos da própria professora
+          } else if (tr.lesson && !lessonControllers[tr.lesson]) {
+            canonical = studentBase(tr.code);
+          } else if (tr.unit && !isUnitAccessibleFor(tr.code, tr.unit)) {
+            canonical = studentBase(tr.code);            // unidade bloqueada/sem conteúdo
+          }
+        }
+      }
     } else if (canonical !== '#/login') {
       if (!hasStudentSession()) canonical = '#/login';
     }
@@ -1977,11 +2562,11 @@
     updateUnitsAndAssuntosProgress();
     applyDebugVisibility();
 
-    if (canonical === '#/professor') {
-      renderTeacherDashboard();
+    if (isTeacherRoute(canonical)) {
+      renderTeacherPage(canonical);
     }
 
-    var route = ROUTES[canonical];
+    var route = getRouteInfo(canonical);
     var activeSection = null;
     document.querySelectorAll('.view').forEach(function (sec) {
       var isMatch = sec.getAttribute('data-view') === route.view;
@@ -2015,6 +2600,7 @@
 
   /* ==================== INICIALIZAÇÃO ==================== */
   migrateLegacyStorage();
+  seedStudents();
   populateSelectOptions();
   initVisualFigures();
   syncSlowButtons();
@@ -2034,6 +2620,7 @@
 
   lastSyncedStudentCode = getStudentCode();
   initLoginAndMenus();
+  initTeacherArea();
   updateUnitsAndAssuntosProgress();
 
   window.addEventListener('hashchange', handleRoute);

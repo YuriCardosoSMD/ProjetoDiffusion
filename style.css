@@ -400,7 +400,8 @@ summary:focus-visible {
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 }
 
-.page-assuntos .unit-box {
+.page-assuntos .unit-box,
+.view-professor-aluno-unidade .unit-box {
   min-height: 175px;
 }
 
@@ -469,7 +470,8 @@ summary:focus-visible {
   color: var(--color-muted);
 }
 
-.page-assuntos .unit-topics {
+.page-assuntos .unit-topics,
+.view-professor-aluno-unidade .unit-topics {
   margin-bottom: var(--space-2);
 }
 
@@ -1630,49 +1632,6 @@ button.btn-action:disabled {
   padding: var(--space-2) var(--space-3);
 }
 
-.teacher-students-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.teacher-student-card {
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius);
-  background-color: var(--color-surface);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
-  overflow: hidden;
-}
-
-.teacher-student-header {
-  background-color: var(--color-primary);
-  color: #ffffff;
-  padding: var(--space-3) var(--space-4);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.teacher-student-header h2 {
-  font-size: 18px;
-  color: #ffffff;
-}
-
-.teacher-student-summary {
-  font-size: 13px;
-  color: #e2e8f0;
-  font-weight: bold;
-}
-
-.teacher-student-body {
-  padding: var(--space-4);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
 .teacher-sub-h3 {
   font-size: 14px;
   font-weight: bold;
@@ -1754,6 +1713,69 @@ button.btn-action:disabled {
   padding-top: var(--space-2);
   border-top: 1px solid var(--color-border);
   font-weight: normal;
+}
+
+/* ==================== PROFESSOR: CADASTRO, LISTA E DETALHE ==================== */
+.teacher-form .field-group { margin-bottom: var(--space-3); }
+.teacher-form label { display: block; font-size: 14px; font-weight: bold; margin-bottom: var(--space-1); }
+.teacher-form input,
+.teacher-search {
+  width: 100%; padding: 10px 12px; font-size: 16px; font-family: Arial, Helvetica, sans-serif;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius);
+  background-color: var(--color-surface); color: var(--color-text);
+}
+.teacher-form input { max-width: 420px; }
+.teacher-form .btn-action { width: auto; }
+.form-msg { margin-top: var(--space-2); font-size: 14px; font-weight: bold; color: var(--color-ok); }
+.form-msg-error { color: var(--color-bad); }
+.teacher-search { margin-bottom: var(--space-2); }
+.teacher-student-list { list-style: none; display: flex; flex-direction: column; gap: var(--space-2); }
+.student-letter {
+  font-size: 13px; font-weight: bold; color: var(--color-muted);
+  border-bottom: 1px solid var(--color-border); padding-top: var(--space-2);
+}
+.student-row {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border);
+  border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); text-decoration: none;
+}
+.student-row:hover { border-color: var(--color-primary); background: var(--color-surface-alt); }
+.student-row:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.student-row-main { display: flex; flex-direction: column; }
+.student-row-meta { font-size: 13px; color: var(--color-muted); }
+.student-row-side { display: flex; align-items: center; gap: var(--space-2); }
+.mini-track {
+  display: inline-block; width: 120px; height: 8px; background: var(--color-surface-alt);
+  border: 1px solid var(--color-border-strong); border-radius: 999px; overflow: hidden;
+}
+.mini-fill { display: block; height: 100%; background: var(--color-ok); }
+.tag-pending { background: #fff7ed; border-color: var(--skill-speaking); color: var(--skill-speaking); }
+.stat-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-3); margin-bottom: var(--space-4);
+}
+.stat-card {
+  border: 1px solid var(--color-border); border-radius: var(--radius);
+  background: var(--color-surface); padding: var(--space-3);
+}
+.stat-label { display: block; font-size: 12px; font-weight: bold; text-transform: uppercase; color: var(--color-muted); }
+.stat-value { font-size: 17px; color: var(--color-primary); }
+.skill-bar-row {
+  display: grid; grid-template-columns: 80px 1fr 70px; align-items: center;
+  gap: var(--space-2); margin-bottom: var(--space-2); font-size: 14px;
+}
+.skill-bar-row .mini-track { width: 100%; }
+.review-body { padding: var(--space-3); }
+.cell-ok { color: var(--color-ok); font-weight: bold; }
+.cell-bad { color: var(--color-bad); font-weight: bold; }
+.teacher-score-input {
+  width: 100px; padding: 6px 8px; font-size: 15px;
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius); margin-bottom: var(--space-2);
+}
+.back-link { display: inline-block; margin-bottom: var(--space-3); color: var(--color-primary); font-weight: bold; }
+@media (max-width: 560px) {
+  .student-row-side { width: 100%; }
+  .mini-track { flex: 1; }
 }
 
 /* Respeito a prefers-reduced-motion */
@@ -1873,3 +1895,19 @@ button.btn-action:disabled {
     width: 100%;
   }
 }
+
+
+/* ==================== PROFESSOR v2: BLOCOS ==================== */
+.teacher-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.teacher-hub-grid .unit-box { width: 100%; }
+.block-pending { display: inline-block; margin-top: var(--space-2); align-self: flex-start; }
+.form-msg-link { font-weight: bold; color: var(--color-primary); }
+.teacher-lesson-list { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-3) 0; }
+.teacher-lesson-list .teacher-open-item { margin-bottom: 0; }
+#student-home .units-grid-6,
+#student-unit .units-grid-3 { margin-top: var(--space-3); margin-bottom: var(--space-4); }
