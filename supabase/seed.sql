@@ -5,10 +5,10 @@
 --  e um aluno de demonstração ('ALU-104'). Use apenas em ambiente de teste.
 -- =====================================================================
 
-insert into public.teachers (email, name, password_hash)
+insert into public.professores (email, nome, senha_hash)
 values ('eveline@teste.com', 'Eveline', extensions.crypt('1234', extensions.gen_salt('bf')))
 on conflict (email) do nothing;
 
-insert into public.students (code, name, teacher_id)
-select 'ALU-104', 'Lucas Almeida', id from public.teachers where email = 'eveline@teste.com'
-on conflict (code) do nothing;
+insert into public.alunos (codigo, nome, professor_id)
+select 'ALU-104', 'Lucas Almeida', id from public.professores where email = 'eveline@teste.com'
+on conflict (codigo) do nothing;

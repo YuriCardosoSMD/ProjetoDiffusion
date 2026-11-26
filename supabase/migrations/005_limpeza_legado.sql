@@ -8,8 +8,8 @@
 BEGIN;
 
 -- 1. Remove o gatilho e a função ligados ao Supabase Auth (o projeto usa
---    autenticação própria em public.teachers / public.sessions, e o gatilho
---    criaria perfis contornando as validações da RPC teacher_signup).
+--    autenticação própria em public.professores / public.sessoes, e o gatilho
+--    criaria perfis contornando as validações da RPC professor_cadastro).
 DO $$
 BEGIN
   IF EXISTS (
@@ -47,5 +47,5 @@ SELECT 'trigger on_auth_user_created_teacher'
  WHERE tgname = 'on_auth_user_created_teacher' AND NOT tgisinternal;
 
 -- 2. Confirma que os dados de professores e alunos seguem intactos:
-SELECT (SELECT count(*) FROM public.teachers) AS total_professores,
-       (SELECT count(*) FROM public.students) AS total_alunos;
+SELECT (SELECT count(*) FROM public.professores) AS total_professores,
+       (SELECT count(*) FROM public.alunos) AS total_alunos;

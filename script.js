@@ -369,7 +369,7 @@
 
   // Busca no servidor tudo o que a sessão pode ver.
   function dbLoadSession(token) {
-    return dbRpc('get_session_data', { p_token: token }).then(function (data) {
+    return dbRpc('obter_dados_sessao', { p_token: token }).then(function (data) {
       setSession({
         token: token,
         role: data.role,
@@ -531,16 +531,16 @@
     return data;
   }
   function dbStudentLogin(code, pin) {
-    return dbRpc('student_login', { p_code: code, p_pin: pin }).then(unwrapResult)
+    return dbRpc('aluno_login', { p_codigo: code, p_pin: pin }).then(unwrapResult)
       .then(function (r) { return dbLoadSession(r.token); });
   }
   function dbTeacherLogin(email, password) {
-    return dbRpc('teacher_login', { p_email: email, p_password: password }).then(unwrapResult)
+    return dbRpc('professor_login', { p_email: email, p_senha: password }).then(unwrapResult)
       .then(function (r) { return dbLoadSession(r.token); });
   }
 
   function dbTeacherSignup(name, email, password) {
-    return dbRpc('teacher_signup', { p_name: name, p_email: email, p_password: password })
+    return dbRpc('professor_cadastro', { p_nome: name, p_email: email, p_senha: password })
       .then(unwrapResult)
       .then(function (r) {
         return dbLoadSession(r.token).then(function () { return r.recovery_key || ''; });
@@ -548,16 +548,16 @@
   }
 
   function dbTeacherResetPassword(email, recoveryKey, newPassword) {
-    return dbRpc('teacher_reset_password', { p_email: email, p_recovery_key: recoveryKey, p_new_password: newPassword })
+    return dbRpc('professor_redefinir_senha', { p_email: email, p_chave_recuperacao: recoveryKey, p_nova_senha: newPassword })
       .then(unwrapResult)
       .then(function (r) { return dbLoadSession(r.token).then(function () { return r.recovery_key; }); });
   }
   function dbTeacherChangePassword(current, next) {
-    return dbRpc('teacher_change_password', { p_token: DB.session.token, p_current: current, p_new: next })
+    return dbRpc('professor_alterar_senha', { p_token: DB.session.token, p_atual: current, p_nova: next })
       .then(unwrapResult);
   }
   function dbTeacherNewRecoveryKey(password) {
-    return dbRpc('teacher_new_recovery_key', { p_token: DB.session.token, p_password: password })
+    return dbRpc('professor_nova_chave_recuperacao', { p_token: DB.session.token, p_senha: password })
       .then(unwrapResult)
       .then(function (r) {
         DB.session.hasRecovery = true;
@@ -566,7 +566,7 @@
       });
   }
   function dbResetStudentPin(code) {
-    return dbRpc('teacher_reset_student_pin', { p_token: DB.session.token, p_code: code }).then(function (r) {
+    return dbRpc('professor_redefinir_pin_aluno', { p_token: DB.session.token, p_codigo: code }).then(function (r) {
       if (DB.students[code]) { DB.students[code].hasPin = true; persistCache(); }
       return r.pin;
     });
@@ -574,11 +574,11 @@
   function dbLogout() {
     var token = DB.session && DB.session.token;
     clearLocalData();
-    if (token) dbRpc('logout', { p_token: token }).then(null, function () {});
+    if (token) dbRpc('sair', { p_token: token }).then(null, function () {});
   }
   function dbCreateStudent(name, email) {
-    return dbRpc('create_student', {
-      p_token: DB.session.token, p_name: name, p_email: email || null
+    return dbRpc('criar_aluno', {
+      p_token: DB.session.token, p_nome: name, p_email: email || null
     }).then(function (s) {
       DB.students[s.code] = {
         code: s.code, name: s.name, email: s.email || '',
@@ -597,8 +597,8 @@
     var merged = cloneJson(state);
     TEACHER_REVIEW_FIELDS.forEach(function (f) { delete merged[f]; });
     if (old) TEACHER_REVIEW_FIELDS.forEach(function (f) { if (old[f] !== undefined) merged[f] = old[f]; });
-    enqueue('student_save',
-      { p_token: DB.session.token, p_lesson: lessonCode, p_activity: activityId, p_state: merged },
+    enqueue('aluno_salvar',
+      { p_token: DB.session.token, p_licao: lessonCode, p_atividade: activityId, p_estado: merged },
       { type: 'set', code: code, lesson: lessonCode, activity: activityId, state: merged });
   }
   function dbStudentResetLesson(lessonCode) {
@@ -607,18 +607,18 @@
     Object.keys(DB.states).forEach(function (k) {
       if (k.indexOf(code + '|' + lessonCode + '|') === 0) delete DB.states[k];
     });
-    enqueue('student_reset_lesson', { p_token: DB.session.token, p_lesson: lessonCode }, null);
+    enqueue('aluno_reiniciar_licao', { p_token: DB.session.token, p_licao: lessonCode }, null);
   }
   // Professor corrige: feedback, nota ajustada e confirmação de prática.
   function dbTeacherReview(code, lessonCode, activityId, review) {
-    enqueue('teacher_review',
-      { p_token: DB.session.token, p_code: code, p_lesson: lessonCode, p_activity: activityId, p_review: review },
+    enqueue('professor_corrigir',
+      { p_token: DB.session.token, p_codigo: code, p_licao: lessonCode, p_atividade: activityId, p_revisao: review },
       { type: 'review', code: code, lesson: lessonCode, activity: activityId, review: review });
   }
   // Professor libera refação (a tentativa anterior vai para o histórico no banco).
   function dbTeacherReopen(code, lessonCode, activityId) {
-    enqueue('teacher_reopen',
-      { p_token: DB.session.token, p_code: code, p_lesson: lessonCode, p_activity: activityId },
+    enqueue('professor_reabrir',
+      { p_token: DB.session.token, p_codigo: code, p_licao: lessonCode, p_atividade: activityId },
       { type: 'delete', code: code, lesson: lessonCode, activity: activityId });
   }
 
