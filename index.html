@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://shcoqaratutcrgcqcnpb.supabase.co https://*.supabase.co; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
     <title>Diffusion — Login</title>
     <link rel="stylesheet" href="style.css">
   </head>
@@ -55,7 +56,7 @@
             <form id="student-login-form" action="#/unidades" method="get" novalidate>
               <div class="field-group">
                 <label for="student-id">Código / ID do aluno:</label>
-                <input type="text" id="student-id" name="student_id" class="code-input" maxlength="20" placeholder="Ex.: ALU-104" required>
+                <input type="text" id="student-id" name="student_id" class="code-input" maxlength="20" placeholder="Ex.: ALU-104" autocomplete="username" required>
               </div>
 
               <div class="field-group">
@@ -78,13 +79,13 @@
             <form id="teacher-login-form" action="#/login" method="post" novalidate>
               <div class="field-group">
                 <label for="teacher-email">E-mail:</label>
-                <input type="email" id="teacher-email" name="email" maxlength="254" placeholder="professor@dominio.com" required>
+                <input type="email" id="teacher-email" name="email" maxlength="254" placeholder="professor@dominio.com" autocomplete="username" required>
               </div>
 
               <div class="field-group">
                 <label for="teacher-password">Senha:</label>
                 <div class="pwd-field-wrap">
-                  <input type="password" id="teacher-password" name="password" required>
+                  <input type="password" id="teacher-password" name="password" autocomplete="current-password" required>
                   <button type="button" class="pwd-toggle-btn" aria-label="Mostrar senha" aria-pressed="false">Mostrar</button>
                 </div>
               </div>
@@ -95,13 +96,12 @@
 
               <div class="box-footer-links">
                 <a href="#/recuperar-senha">Esqueci minha senha</a>
-                <a href="#/cadastro-professor">Cadastrar professor</a>
               </div>
             </form>
           </section>
         </main>
 
-        <footer class="page-footer">Diffusion — Portal de apoio a aulas particulares de inglês</footer>
+        <footer class="page-footer">Diffusion — Portal de apoio a aulas particulares de inglês • <a href="#/cadastro-professor" class="footer-subtle-link">É professor? Crie sua conta</a></footer>
       </div>
     </section>
 
@@ -157,12 +157,17 @@
       <div class="page-wrapper">
         <header class="top-header">
           <h1 class="brand-title" tabindex="-1">Cadastrar professor</h1>
-          <p class="brand-subtitle">Crie sua conta de professor para cadastrar alunos e acompanhar atividades.</p>
+          <p class="brand-subtitle">Use seu código de convite para criar sua conta de professor e acompanhar atividades.</p>
         </header>
         <main class="login-columns">
           <section class="login-box">
             <h2 class="box-header">Nova conta de professor</h2>
             <form id="signup-form" novalidate>
+              <div class="field-group">
+                <label for="signup-invite">Código de convite:</label>
+                <input type="text" id="signup-invite" class="code-input" maxlength="30" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                <p class="field-note">Solicite o código de convite ao administrador do Diffusion.</p>
+              </div>
               <div class="field-group">
                 <label for="signup-name">Nome completo:</label>
                 <input type="text" id="signup-name" minlength="2" maxlength="100" autocomplete="name" required>
@@ -242,10 +247,23 @@
     </section>
 
     <!-- ==================== LIÇÃO 1A ==================== -->
+    <!--
+      MODELO PADRÃO DE PÁGINA DE LIÇÃO (seguir nas próximas unidades):
+        <main class="unit-panel">
+          1. Bloco A — Cabeçalho (.unit-panel-header): eyebrow, <h1>, subtítulo e .lesson-audio-bar
+          2. Bloco B — Introdução (<section class="lesson-section-card" aria-labelledby="intro-XX">):
+                       <h2 id="intro-XX"> + .intro-text + .topics-grid (com <h3>)
+          3. Bloco C — Material de apoio (<section class="lesson-section-card" aria-labelledby="apoio-XX">):
+                       <h2 id="apoio-XX"> + <details class="support-material"> (com .topic-box <h3> / .dict)
+          4. Bloco D — Atividades (<section class="lesson-section-card lesson-activities-section" aria-labelledby="atividades-XX">):
+                       .lesson-activities-head (<h2 id="atividades-XX"> + .skills-overview)
+                       + .lesson-sticky-bar (sticky) + .activity-list (<article> com <h3>)
+        </main>
+    -->
     <section class="view view-licao page-capitulo" data-view="licao/1A" data-lesson="1A" hidden>
       <div class="page-wrapper">
         <main class="unit-panel">
-          <!-- Título do capítulo -->
+          <!-- Bloco A — Cabeçalho do capítulo -->
           <div class="unit-panel-header">
             <div class="eyebrow">Unidade 1 • Assunto 1A</div>
             <h1 tabindex="-1">Welcome to the Sunrise Club</h1>
@@ -257,9 +275,9 @@
             </div>
           </div>
 
-          <!-- Introdução ao capítulo -->
-          <section class="intro-section" aria-label="Introdução ao capítulo">
-            <h2 class="section-title">Introdução ao capítulo</h2>
+          <!-- Bloco B — Introdução ao capítulo -->
+          <section class="lesson-section-card" aria-labelledby="intro-1A">
+            <h2 id="intro-1A" class="section-title">Introdução ao capítulo</h2>
 
             <div class="intro-text">
               <p>Imagine que hoje é o seu primeiro dia no <strong>Sunrise Club</strong>, um clube comunitário (fictício) com aulas de cerâmica, natação e xadrez. Na recepção, você vai se apresentar, conhecer outros membros e descobrir os horários das atividades. É nesse cenário que vamos estudar o verbo <em>be</em> nas frases afirmativas, os pronomes sujeito (<em>I, you, he, she, it, we, they</em>) e as contrações usadas no dia a dia (<em>I'm, she's, they're</em>).</p>
@@ -290,7 +308,11 @@
                 </div>
               </div>
             </div>
+          </section>
 
+          <!-- Bloco C — Material de apoio -->
+          <section class="lesson-section-card" aria-labelledby="apoio-1A">
+            <h2 id="apoio-1A" class="section-title">Material de apoio</h2>
             <details class="support-material" open>
               <summary>Material de apoio (personagens, tabelas-resumo, vocabulário e dicas)</summary>
               <div class="support-material-body">
@@ -366,23 +388,27 @@
                 </div>
               </div>
             </details>
+          </section>
 
-            <h2 class="section-title mt-4">Atividades deste capítulo</h2>
-            <div class="skills-overview">
+          <!-- Bloco D — Atividades deste capítulo -->
+          <section class="lesson-section-card lesson-activities-section" aria-labelledby="atividades-1A">
+            <div class="lesson-activities-head">
+              <h2 id="atividades-1A" class="section-title">Atividades deste capítulo</h2>
+              <div class="skills-overview">
               <div class="skill-overview-item"><strong>Reading</strong> Folheto de boas-vindas e agenda semanal do clube.</div>
               <div class="skill-overview-item"><strong>Writing</strong> Contrações, dias embaralhados e mini-apresentação.</div>
               <div class="skill-overview-item"><strong>Speaking</strong> Cena na recepção e números de armário e telefone.</div>
               <div class="skill-overview-item"><strong>Listening</strong> Recados da recepção e pronúncia de dias e números.</div>
             </div>
-          </section>
-          <!-- Barra fixa: progresso + filtro por habilidade -->
+            </div>
+            <!-- Barra fixa: progresso + filtro por habilidade -->
           <div class="lesson-sticky-bar">
             <div class="lesson-progress" aria-live="polite">
               <div class="lesson-progress-top">
                 <span class="lesson-progress-label">Progresso da lição</span>
                 <span class="lesson-progress-text">— de — atividades concluídas</span>
               </div>
-              <div class="lesson-progress-track">
+              <div class="lesson-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progresso da lição 1A">
                 <div class="lesson-progress-fill"></div>
               </div>
             </div>
@@ -401,7 +427,6 @@
 
           <!-- Lista de atividades do 1A -->
           <div class="activity-list">
-            <h2 class="sr-only">Lista de atividades do capítulo</h2>
 
             <!-- READING -->
             <article class="activity-card" data-skill="reading" id="card-1A-1">
@@ -441,12 +466,12 @@
                   <div class="ex-title">Parte B — True or False?</div>
                   <p class="ex-instr">Marque T (verdadeiro) ou F (falso) de acordo com o folheto.</p>
                   <ol class="ex-list">
-                    <li lang="en">Tomás is the receptionist. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1A-rg1" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1A-rg1" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Dora is the swimming instructor. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1A-rg2" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1A-rg2" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Kenji is at the pool on Friday. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1A-rg3" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1A-rg3" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Priya is in the pottery room on Wednesday. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1A-rg4" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1A-rg4" value="F"> F (falso)</label></span></li>
-                    <li lang="en">The club is open on Sunday. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1A-rg5" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1A-rg5" value="F"> F (falso)</label></span></li>
-                    <li lang="en">You're a new member. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1A-rg6" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1A-rg6" value="F"> F (falso)</label></span></li>
+                    <li lang="en">Tomás is the receptionist. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1A-rg1" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1A-rg1" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Dora is the swimming instructor. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1A-rg2" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1A-rg2" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Kenji is at the pool on Friday. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1A-rg3" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1A-rg3" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Priya is in the pottery room on Wednesday. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1A-rg4" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1A-rg4" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">The club is open on Sunday. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1A-rg5" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1A-rg5" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">You're a new member. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1A-rg6" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1A-rg6" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
                   </ol>
                 </div>
                 <div class="ex">
@@ -926,18 +951,18 @@
                       <tbody>
                         <tr>
                           <td>Club reception</td>
-                          <td>503-555-0142</td>
-                          <td><button type="button" class="listen-btn" data-say="five, oh, three, five, five, five, oh, one, four, two">▶ Ouvir</button></td>
+                          <td>617-555-0142</td>
+                          <td><button type="button" class="listen-btn" data-say="six, one, seven, five, five, five, oh, one, four, two">▶ Ouvir</button></td>
                         </tr>
                         <tr>
                           <td>Swimming pool</td>
-                          <td>619-555-0119</td>
-                          <td><button type="button" class="listen-btn" data-say="six, one, nine, five, five, five, oh, one, one, nine">▶ Ouvir</button></td>
+                          <td>617-555-0119</td>
+                          <td><button type="button" class="listen-btn" data-say="six, one, seven, five, five, five, oh, one, one, nine">▶ Ouvir</button></td>
                         </tr>
                         <tr>
                           <td>Pottery room</td>
-                          <td>720-555-0108</td>
-                          <td><button type="button" class="listen-btn" data-say="seven, two, oh, five, five, five, oh, one, oh, eight">▶ Ouvir</button></td>
+                          <td>617-555-0108</td>
+                          <td><button type="button" class="listen-btn" data-say="six, one, seven, five, five, five, oh, one, oh, eight">▶ Ouvir</button></td>
                         </tr>
                       </tbody>
                     </table>
@@ -1026,10 +1051,10 @@
                   <div class="ex">
                     <div class="ex-title">Transcrições</div>
                     <div class="paper" lang="en">
-                      <p><strong>Recado 1:</strong> Hello, Tomás. This is Luna. I'm a new member. I'm in the ceramics class on Thursday. My phone number is 415-555-0138. Bye!</p>
-                      <p><strong>Recado 2:</strong> Hi, this is Otto. Kenji and I are at the pool on Friday. We're ready! My locker is number thirteen. See you!</p>
-                      <p><strong>Recado 3:</strong> Good morning, Tomás. I'm Nina. Priya and I are in room twelve on Wednesday. We're in the chess club! My locker is number fifteen.</p>
-                      <p><strong>Recado 4:</strong> Hi, Tomás. It's Rafa. The club is closed on Sunday, so I'm in the garden on Saturday. My locker is number fourteen.</p>
+                      <p><strong><span lang="pt-BR">Recado 1:</span></strong> Hello, Tomás. This is Luna. I'm a new member. I'm in the ceramics class on Thursday. My phone number is 415-555-0138. Bye!</p>
+                      <p><strong><span lang="pt-BR">Recado 2:</span></strong> Hi, this is Otto. Kenji and I are at the pool on Friday. We're ready! My locker is number thirteen. See you!</p>
+                      <p><strong><span lang="pt-BR">Recado 3:</span></strong> Good morning, Tomás. I'm Nina. Priya and I are in room twelve on Wednesday. We're in the chess club! My locker is number fifteen.</p>
+                      <p><strong><span lang="pt-BR">Recado 4:</span></strong> Hi, Tomás. It's Rafa. The club is closed on Sunday, so I'm in the garden on Saturday. My locker is number fourteen.</p>
                     </div>
                   </div>
                 </div>
@@ -1098,6 +1123,7 @@
 
             <div class="empty-filter-msg">Nenhuma atividade encontrada para a habilidade selecionada.</div>
           </div>
+          </section>
         </main>
 
         <nav class="lesson-pager" aria-label="Navegação entre lições">
@@ -1105,7 +1131,7 @@
           <a href="#/licao/1B" class="btn-action btn-primary pager-btn">Próxima lição (1B →)</a>
         </nav>
 
-        <footer class="page-footer">Diffusion — Área do Aluno<br> <button type="button" class="reset-link reset-all">Reiniciar atividades (modo de teste)</button></footer>
+        <footer class="page-footer">Diffusion — Área do Aluno</footer>
       </div>
     </section>
 
@@ -1113,7 +1139,7 @@
     <section class="view view-licao page-capitulo" data-view="licao/1B" data-lesson="1B" hidden>
       <div class="page-wrapper">
         <main class="unit-panel">
-          <!-- Título do capítulo -->
+          <!-- Bloco A — Cabeçalho do capítulo -->
           <div class="unit-panel-header">
             <div class="eyebrow">Unidade 1 • Assunto 1B</div>
             <h1 tabindex="-1">International Week at the Sunrise Club</h1>
@@ -1125,9 +1151,9 @@
             </div>
           </div>
 
-          <!-- Introdução ao capítulo -->
-          <section class="intro-section" aria-label="Introdução ao capítulo">
-            <h2 class="section-title">Introdução ao capítulo</h2>
+          <!-- Bloco B — Introdução ao capítulo -->
+          <section class="lesson-section-card" aria-labelledby="intro-1B">
+            <h2 id="intro-1B" class="section-title">Introdução ao capítulo</h2>
 
             <div class="intro-text">
               <p>Esta semana o <strong>Sunrise Club</strong> está em festa: é a <strong>Semana Internacional</strong>! Membros e visitantes de vários países chegam à recepção, a feira de comidas do mundo abre no jardim e a noite termina com uma rifa. Neste cenário você vai aprender a perguntar e dizer de onde as pessoas são, usando o verbo <em>be</em> nas formas <strong>interrogativa</strong> (<em>Is Kenji Japanese? Where are you from?</em>) e <strong>negativa</strong> (<em>He isn't Chinese. I'm not from Chile.</em>), além das respostas curtas (<em>Yes, he is. / No, they aren't.</em>).</p>
@@ -1158,7 +1184,11 @@
                 </div>
               </div>
             </div>
+          </section>
 
+          <!-- Bloco C — Material de apoio -->
+          <section class="lesson-section-card" aria-labelledby="apoio-1B">
+            <h2 id="apoio-1B" class="section-title">Material de apoio</h2>
             <details class="support-material" open>
               <summary>Material de apoio (personagens, tabelas-resumo, vocabulário e dicas)</summary>
               <div class="support-material-body">
@@ -1395,23 +1425,27 @@
                 </details>
               </div>
             </details>
+          </section>
 
-            <h2 class="section-title mt-4">Atividades deste capítulo</h2>
-            <div class="skills-overview">
+          <!-- Bloco D — Atividades deste capítulo -->
+          <section class="lesson-section-card lesson-activities-section" aria-labelledby="atividades-1B">
+            <div class="lesson-activities-head">
+              <h2 id="atividades-1B" class="section-title">Atividades deste capítulo</h2>
+              <div class="skills-overview">
               <div class="skill-overview-item"><strong>Reading</strong> Quadro de membros, mapa do clube e continentes.</div>
               <div class="skill-overview-item"><strong>Writing</strong> Negativas, perguntas, números por extenso e mini-apresentação.</div>
               <div class="skill-overview-item"><strong>Speaking</strong> Entrevista, quiz do mundo e números 21–100 em voz alta.</div>
               <div class="skill-overview-item"><strong>Listening</strong> Conversas, 13 × 30 e pronúncia (schwa, /tʃ/ /ʃ/ /dʒ/).</div>
             </div>
-          </section>
-          <!-- Barra fixa: progresso + filtro por habilidade -->
+            </div>
+            <!-- Barra fixa: progresso + filtro por habilidade -->
           <div class="lesson-sticky-bar">
             <div class="lesson-progress" aria-live="polite">
               <div class="lesson-progress-top">
                 <span class="lesson-progress-label">Progresso da lição</span>
                 <span class="lesson-progress-text">— de — atividades concluídas</span>
               </div>
-              <div class="lesson-progress-track">
+              <div class="lesson-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progresso da lição 1B">
                 <div class="lesson-progress-fill"></div>
               </div>
             </div>
@@ -1430,7 +1464,6 @@
 
           <!-- Lista de atividades do 1B -->
           <div class="activity-list">
-            <h2 class="sr-only">Lista de atividades do capítulo</h2>
 
             <!-- READING -->
             <article class="activity-card" data-skill="reading" id="card-1B-1">
@@ -1467,14 +1500,14 @@
                   <div class="ex-title">Parte B — True or False?</div>
                   <p class="ex-instr">Marque T (verdadeiro) ou F (falso) de acordo com o quadro.</p>
                   <ol class="ex-list">
-                    <li lang="en">Kenji is Japanese. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1B-rg1" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1B-rg1" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Priya is from the west of Canada. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1B-rg2" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1B-rg2" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Luna is a teacher. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1B-rg3" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1B-rg3" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Kenji is forty-three. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1B-rg4" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1B-rg4" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Priya is twenty-nine. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1B-rg5" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1B-rg5" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Luna is from Brazil. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1B-rg6" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1B-rg6" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Osaka is a city in Japan. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1B-rg7" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1B-rg7" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Luna is twenty-two. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1B-rg8" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1B-rg8" value="F"> F (falso)</label></span></li>
+                    <li lang="en">Kenji is Japanese. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1B-rg1" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1B-rg1" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Priya is from the west of Canada. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1B-rg2" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1B-rg2" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Luna is a teacher. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1B-rg3" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1B-rg3" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Kenji is forty-three. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1B-rg4" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1B-rg4" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Priya is twenty-nine. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1B-rg5" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1B-rg5" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Luna is from Brazil. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1B-rg6" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1B-rg6" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Osaka is a city in Japan. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1B-rg7" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1B-rg7" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Luna is twenty-two. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1B-rg8" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1B-rg8" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
                   </ol>
                 </div>
                 <div class="ex">
@@ -2230,14 +2263,14 @@
                   <div class="ex-title">Parte B — Anote os números</div>
                   <p class="ex-instr">Ouça e escreva os números <strong>em algarismos</strong> (por exemplo, 22).</p>
                   <ol class="ex-list">
-                    <li lang="en"><button type="button" class="listen-btn" data-say="twenty-two">▶ Número 1</button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="22" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="thirty-seven">▶ Número 2</button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="37" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="forty-four">▶ Número 3</button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="44" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="fifty-eight">▶ Número 4</button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="58" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="sixty-three">▶ Número 5</button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="63" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="seventy-nine">▶ Número 6</button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="79" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="eighty-five">▶ Número 7</button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="85" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="ninety-seven">▶ Número 8</button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="97" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="twenty-two"><span lang="pt-BR">▶ Número 1</span></button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="22" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="thirty-seven"><span lang="pt-BR">▶ Número 2</span></button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="37" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="forty-four"><span lang="pt-BR">▶ Número 3</span></button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="44" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="fifty-eight"><span lang="pt-BR">▶ Número 4</span></button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="58" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="sixty-three"><span lang="pt-BR">▶ Número 5</span></button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="63" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="seventy-nine"><span lang="pt-BR">▶ Número 6</span></button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="79" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="eighty-five"><span lang="pt-BR">▶ Número 7</span></button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="85" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="ninety-seven"><span lang="pt-BR">▶ Número 8</span></button> <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="97" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
                   </ol>
                 </div>
                 <div class="panel-actions">
@@ -2249,14 +2282,14 @@
                   <div class="ex">
                     <div class="ex-title">Transcrições</div>
                     <div class="paper" lang="en">
-                      <p><strong>Clipe 1:</strong> And the winner is ticket number sixty!</p>
-                      <p><strong>Clipe 2:</strong> The bus to the airport is number fifteen.</p>
-                      <p><strong>Clipe 3:</strong> Otto's raffle ticket is number forty.</p>
-                      <p><strong>Clipe 4:</strong> The chess class is in room seventeen.</p>
-                      <p><strong>Clipe 5:</strong> That's eighty dollars, please.</p>
-                      <p><strong>Clipe 6:</strong> My locker is number nineteen.</p>
-                      <p><strong>Clipe 7:</strong> The pizza is thirteen dollars.</p>
-                      <p><strong>Parte B:</strong> twenty-two, thirty-seven, forty-four, fifty-eight, sixty-three, seventy-nine, eighty-five, ninety-seven.</p>
+                      <p><strong><span lang="pt-BR">Clipe 1:</span></strong> And the winner is ticket number sixty!</p>
+                      <p><strong><span lang="pt-BR">Clipe 2:</span></strong> The bus to the airport is number fifteen.</p>
+                      <p><strong><span lang="pt-BR">Clipe 3:</span></strong> Otto's raffle ticket is number forty.</p>
+                      <p><strong><span lang="pt-BR">Clipe 4:</span></strong> The chess class is in room seventeen.</p>
+                      <p><strong><span lang="pt-BR">Clipe 5:</span></strong> That's eighty dollars, please.</p>
+                      <p><strong><span lang="pt-BR">Clipe 6:</span></strong> My locker is number nineteen.</p>
+                      <p><strong><span lang="pt-BR">Clipe 7:</span></strong> The pizza is thirteen dollars.</p>
+                      <p><strong><span lang="pt-BR">Parte B:</span></strong> twenty-two, thirty-seven, forty-four, fifty-eight, sixty-three, seventy-nine, eighty-five, ninety-seven.</p>
                     </div>
                   </div>
                 </div>
@@ -2330,6 +2363,7 @@
 
             <div class="empty-filter-msg">Nenhuma atividade encontrada para a habilidade selecionada.</div>
           </div>
+          </section>
         </main>
 
         <nav class="lesson-pager" aria-label="Navegação entre lições">
@@ -2337,7 +2371,7 @@
           <a href="#/licao/1C" class="btn-action btn-primary pager-btn">Próxima lição (1C →)</a>
         </nav>
 
-        <footer class="page-footer">Diffusion — Área do Aluno<br> <button type="button" class="reset-link reset-all">Reiniciar atividades (modo de teste)</button></footer>
+        <footer class="page-footer">Diffusion — Área do Aluno</footer>
       </div>
     </section>
 
@@ -2345,7 +2379,7 @@
     <section class="view view-licao page-capitulo" data-view="licao/1C" data-lesson="1C" hidden>
       <div class="page-wrapper">
         <main class="unit-panel">
-          <!-- Título do capítulo -->
+          <!-- Bloco A — Cabeçalho do capítulo -->
           <div class="unit-panel-header">
             <div class="eyebrow">Unidade 1 • Assunto 1C</div>
             <h1 tabindex="-1">Sign-up Day at the Sunrise Club</h1>
@@ -2357,9 +2391,9 @@
             </div>
           </div>
 
-          <!-- Introdução ao capítulo -->
-          <section class="intro-section" aria-label="Introdução ao capítulo">
-            <h2 class="section-title">Introdução ao capítulo</h2>
+          <!-- Bloco B — Introdução ao capítulo -->
+          <section class="lesson-section-card" aria-labelledby="intro-1C">
+            <h2 id="intro-1C" class="section-title">Introdução ao capítulo</h2>
 
             <div class="intro-text">
               <p>Hoje é dia de novidades no <strong>Sunrise Club</strong>: o clube acaba de abrir o <strong>English Corner</strong> na <strong>Sala 12</strong>! Na recepção, o Tomás recebe os membros para preencher a ficha de inscrição (<em>registration form</em>) com nome, sobrenome, idade, endereço, CEP (<em>zip code</em>), e-mail e telefone. É nesse cenário que você vai aprender a usar os <strong>adjetivos possessivos</strong> (<em>my, your, his, her, its, our, their</em>) e a fazer e responder <strong>perguntas pessoais</strong>.</p>
@@ -2391,7 +2425,11 @@
                 </div>
               </div>
             </div>
+          </section>
 
+          <!-- Bloco C — Material de apoio -->
+          <section class="lesson-section-card" aria-labelledby="apoio-1C">
+            <h2 id="apoio-1C" class="section-title">Material de apoio</h2>
             <details class="support-material" open>
               <summary>Material de apoio (personagens, tabelas-resumo, vocabulário e dicas)</summary>
               <div class="support-material-body">
@@ -2649,23 +2687,27 @@
                 </details>
               </div>
             </details>
+          </section>
 
-            <h2 class="section-title mt-4">Atividades deste capítulo</h2>
-            <div class="skills-overview">
+          <!-- Bloco D — Atividades deste capítulo -->
+          <section class="lesson-section-card lesson-activities-section" aria-labelledby="atividades-1C">
+            <div class="lesson-activities-head">
+              <h2 id="atividades-1C" class="section-title">Atividades deste capítulo</h2>
+              <div class="skills-overview">
               <div class="skill-overview-item"><strong>Reading</strong> Ficha de inscrição do Otto e mural de regras e objetos da Sala 12.</div>
               <div class="skill-overview-item"><strong>Writing</strong> Possessivos, perguntas pessoais, maiúsculas e sua ficha de membro.</div>
               <div class="skill-overview-item"><strong>Speaking</strong> Role-play de inscrição na recepção, alfabeto por sons e siglas.</div>
               <div class="skill-overview-item"><strong>Listening</strong> Inscrição da Sofia, letras parecidas, soletração e sons /oʊ/ /u/ /ɑr/.</div>
             </div>
-          </section>
-          <!-- Barra fixa: progresso + filtro por habilidade -->
+            </div>
+            <!-- Barra fixa: progresso + filtro por habilidade -->
           <div class="lesson-sticky-bar">
             <div class="lesson-progress" aria-live="polite">
               <div class="lesson-progress-top">
                 <span class="lesson-progress-label">Progresso da lição</span>
                 <span class="lesson-progress-text">— de — atividades concluídas</span>
               </div>
-              <div class="lesson-progress-track">
+              <div class="lesson-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progresso da lição 1C">
                 <div class="lesson-progress-fill"></div>
               </div>
             </div>
@@ -2684,7 +2726,6 @@
 
           <!-- Lista de atividades do 1C -->
           <div class="activity-list">
-            <h2 class="sr-only">Lista de atividades do capítulo</h2>
 
             <!-- READING 1C.1 -->
             <article class="activity-card" data-skill="reading" id="card-1C-1">
@@ -2725,13 +2766,13 @@
                   <div class="ex-title">Parte B — True or False?</div>
                   <p class="ex-instr">Marque T (verdadeiro) ou F (falso) de acordo com a ficha e a nota.</p>
                   <ol class="ex-list">
-                    <li lang="en">Otto's last name is Weber. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1C-rg1" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1C-rg1" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Otto is thirty-seven years old. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1C-rg2" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1C-rg2" value="F"> F (falso)</label></span></li>
-                    <li lang="en">His address in Boston is 84 Pine Street. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1C-rg3" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1C-rg3" value="F"> F (falso)</label></span></li>
-                    <li lang="en">His zip code is 02115. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1C-rg4" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1C-rg4" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Priya is his teacher in Room 12. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1C-rg5" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1C-rg5" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Mei is from Munich, in Germany. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1C-rg6" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1C-rg6" value="F"> F (falso)</label></span></li>
-                    <li lang="en">Otto and Mei are in the Thursday class. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1C-rg7" value="T"> T (verdadeiro)</label><label class="opt"><input type="radio" name="1C-rg7" value="F"> F (falso)</label></span></li>
+                    <li lang="en">Otto's last name is Weber. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1C-rg1" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1C-rg1" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Otto is thirty-seven years old. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1C-rg2" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1C-rg2" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">His address in Boston is 84 Pine Street. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1C-rg3" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1C-rg3" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">His zip code is 02115. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1C-rg4" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1C-rg4" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Priya is his teacher in Room 12. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1C-rg5" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1C-rg5" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Mei is from Munich, in Germany. <span class="q rg" lang="en" data-type="radio" data-ans="F" data-show="False"><label class="opt"><input type="radio" name="1C-rg6" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1C-rg6" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
+                    <li lang="en">Otto and Mei are in the Thursday class. <span class="q rg" lang="en" data-type="radio" data-ans="T" data-show="True"><label class="opt"><input type="radio" name="1C-rg7" value="T"> <span lang="pt-BR">T (verdadeiro)</span></label><label class="opt"><input type="radio" name="1C-rg7" value="F"> <span lang="pt-BR">F (falso)</span></label></span></li>
                   </ol>
                 </div>
 
@@ -2977,7 +3018,7 @@
                   <p class="ex-instr">Reescreva corrigindo as letras maiúsculas (início de frase, nomes próprios, ruas como <em>Oak Street</em>, cidades, países, idiomas, dias da semana e o pronome <em>I</em>).</p>
                   <ol class="ex-list">
                     <li lang="en">sofia morales is from mendoza, in argentina.<br><input type="text" maxlength="500" class="q w-430" data-type="text" data-ans="Sofia Morales is from Mendoza, in Argentina." data-cs="1" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en">our english class is on thursday, and i am with priya.<br><input type="text" maxlength="500" class="q w-430" data-type="text" data-ans="Our English class is on Thursday, and I am with Priya." data-cs="1" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en">our english class is on thursday, and i am with priya.<br><input type="text" maxlength="500" class="q w-430" data-type="text" data-ans="Our English class is on Thursday, and I am with Priya.|Our English class is on Thursday, and I'm with Priya." data-cs="1" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-label="resposta"></li>
                     <li lang="en">her address is 28 oak street, boston.<br><input type="text" maxlength="500" class="q w-430" data-type="text" data-ans="Her address is 28 Oak Street, Boston." data-cs="1" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-label="resposta"></li>
                   </ol>
                 </div>
@@ -3214,43 +3255,43 @@
                           <td><strong>/eɪ/</strong></td>
                           <td>train</td>
                           <td>A • H • J • K</td>
-                          <td><button type="button" class="listen-btn" data-say="A, H, J, K.">▶ Ouvir</button></td>
+                          <td><button type="button" class="listen-btn" data-audio="audio/1C/alpha-group-ei.mp3" data-say="A, H, J, K.">▶ Ouvir</button></td>
                         </tr>
                         <tr>
                           <td><strong>/i/</strong></td>
                           <td>tree</td>
                           <td>B • C • D • E • G • P • T • V • Z</td>
-                          <td><button type="button" class="listen-btn" data-say="B, C, D, E, G, P, T, V, Z.">▶ Ouvir</button></td>
+                          <td><button type="button" class="listen-btn" data-audio="audio/1C/alpha-group-i.mp3" data-say="B, C, D, E, G, P, T, V, Z.">▶ Ouvir</button></td>
                         </tr>
                         <tr>
                           <td><strong>/ɛ/</strong></td>
                           <td>egg</td>
                           <td>F • L • M • N • S • X</td>
-                          <td><button type="button" class="listen-btn" data-say="F, L, M, N, S, X.">▶ Ouvir</button></td>
+                          <td><button type="button" class="listen-btn" data-audio="audio/1C/alpha-group-e.mp3" data-say="F, L, M, N, S, X.">▶ Ouvir</button></td>
                         </tr>
                         <tr>
                           <td><strong>/aɪ/</strong></td>
                           <td>bike</td>
                           <td>I • Y</td>
-                          <td><button type="button" class="listen-btn" data-say="I, Y.">▶ Ouvir</button></td>
+                          <td><button type="button" class="listen-btn" data-audio="audio/1C/alpha-group-ai.mp3" data-say="I, Y.">▶ Ouvir</button></td>
                         </tr>
                         <tr>
                           <td><strong>/oʊ/</strong></td>
                           <td>phone</td>
                           <td>O</td>
-                          <td><button type="button" class="listen-btn" data-say="O.">▶ Ouvir</button></td>
+                          <td><button type="button" class="listen-btn" data-audio="audio/letters/o.mp3" data-say="O.">▶ Ouvir</button></td>
                         </tr>
                         <tr>
                           <td><strong>/u/</strong></td>
                           <td>boot</td>
                           <td>Q • U • W</td>
-                          <td><button type="button" class="listen-btn" data-say="Q, U, W.">▶ Ouvir</button></td>
+                          <td><button type="button" class="listen-btn" data-audio="audio/1C/alpha-group-u.mp3" data-say="Q, U, W.">▶ Ouvir</button></td>
                         </tr>
                         <tr>
                           <td><strong>/ɑr/</strong></td>
                           <td>car</td>
                           <td>R</td>
-                          <td><button type="button" class="listen-btn" data-say="R.">▶ Ouvir</button></td>
+                          <td><button type="button" class="listen-btn" data-audio="audio/letters/r.mp3" data-say="R.">▶ Ouvir</button></td>
                         </tr>
                       </tbody>
                     </table>
@@ -3349,7 +3390,7 @@
                   <div class="msg">
                     <div class="msg-title">Parte 2 — Idade, endereço e CEP &nbsp; <button type="button" class="listen-btn" data-say="How old are you, Sofia? I'm forty-one. Thank you. What's your address here in Boston? It's twenty-eight Oak Street. How do you spell Oak? O, A, K. Twenty-eight Oak Street. And what's your zip code? It's oh, two, one, three, nine.">▶ Ouvir Parte 2</button></div>
                     <ol class="ex-list" start="3">
-                      <li lang="en">Age (em algarismos): <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="41|forty-one|forty one" data-show="41" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Age"></li>
+                      <li lang="en">Age <span lang="pt-BR">(em algarismos)</span>: <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="41|forty-one|forty one" data-show="41" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Age"></li>
                       <li lang="en">Address: <input type="text" maxlength="500" class="q w-80" data-type="text" data-ans="28|twenty-eight|twenty eight" data-show="28" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Street number"> <input type="text" maxlength="500" class="q w-110" data-type="text" data-ans="Oak" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Street name"> Street, Boston</li>
                       <li lang="en">Zip code: <input type="text" maxlength="500" class="q w-110" data-type="text" data-ans="02139" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Zip code"></li>
                     </ol>
@@ -3358,7 +3399,7 @@
                   <div class="msg">
                     <div class="msg-title">Parte 3 — E-mail, telefone e dia da aula &nbsp; <button type="button" class="listen-btn" data-say="Almost done! What's your email address? It's sofia41 at sunrise dot org. That's S, O, F, I, A, four, one, at sunrise dot org. Got it. And what's your cell phone number? It's six, one, seven, five, five, five, oh, one, nine, four. Perfect! Your class is on Thursday in Room twelve.">▶ Ouvir Parte 3</button></div>
                     <ol class="ex-list" start="6">
-                      <li lang="en">Email address: <input type="text" maxlength="500" class="q w-200" data-type="text" data-ans="sofia41@sunrise.org" placeholder="nome@sunrise.org" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Email address"></li>
+                      <li lang="en">Email address: <input type="text" maxlength="500" class="q w-200" data-type="text" data-ans="sofia41@sunrise.org" placeholder="name@sunrise.org" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Email address"></li>
                       <li lang="en">Cell phone: 617-555-<input type="text" maxlength="500" class="q w-100" data-type="text" data-ans="0194|617-555-0194" data-show="0194" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Phone last digits"></li>
                       <li lang="en">Class day in Room 12: <select class="q" data-type="select" data-ans="Thursday" data-opts="days" aria-label="Class day"></select></li>
                     </ol>
@@ -3375,9 +3416,9 @@
                   <div class="ex">
                     <div class="ex-title">Transcrição completa</div>
                     <div class="paper" lang="en">
-                      <p><strong>Parte 1 — Tomás:</strong> Hello! Welcome to the English Corner. What's your first name? <strong>Sofia:</strong> Hi, Tomás! My first name is Sofia. <strong>Tomás:</strong> And what's your last name? <strong>Sofia:</strong> It's Morales. <strong>Tomás:</strong> How do you spell it? <strong>Sofia:</strong> M-O-R-A-L-E-S. <strong>Tomás:</strong> Great! Where are you from, Sofia? <strong>Sofia:</strong> I'm from Mendoza, in the west of Argentina.</p>
-                      <p><strong>Parte 2 — Tomás:</strong> How old are you, Sofia? <strong>Sofia:</strong> I'm forty-one. <strong>Tomás:</strong> Thank you. What's your address here in Boston? <strong>Sofia:</strong> It's 28 Oak Street. <strong>Tomás:</strong> How do you spell Oak? <strong>Sofia:</strong> O-A-K. 28 Oak Street. <strong>Tomás:</strong> And what's your zip code? <strong>Sofia:</strong> It's 02139.</p>
-                      <p><strong>Parte 3 — Tomás:</strong> Almost done! What's your email address? <strong>Sofia:</strong> It's sofia41@sunrise.org. That's S-O-F-I-A-4-1 at sunrise dot org. <strong>Tomás:</strong> Got it. And what's your cell phone number? <strong>Sofia:</strong> It's 617-555-0194. <strong>Tomás:</strong> Perfect! Your class is on Thursday in Room 12.</p>
+                      <p><strong><span lang="pt-BR">Parte 1 —</span> Tomás:</strong> Hello! Welcome to the English Corner. What's your first name? <strong>Sofia:</strong> Hi, Tomás! My first name is Sofia. <strong>Tomás:</strong> And what's your last name? <strong>Sofia:</strong> It's Morales. <strong>Tomás:</strong> How do you spell it? <strong>Sofia:</strong> M-O-R-A-L-E-S. <strong>Tomás:</strong> Great! Where are you from, Sofia? <strong>Sofia:</strong> I'm from Mendoza, in the west of Argentina.</p>
+                      <p><strong><span lang="pt-BR">Parte 2 —</span> Tomás:</strong> How old are you, Sofia? <strong>Sofia:</strong> I'm forty-one. <strong>Tomás:</strong> Thank you. What's your address here in Boston? <strong>Sofia:</strong> It's 28 Oak Street. <strong>Tomás:</strong> How do you spell Oak? <strong>Sofia:</strong> O-A-K. 28 Oak Street. <strong>Tomás:</strong> And what's your zip code? <strong>Sofia:</strong> It's 02139.</p>
+                      <p><strong><span lang="pt-BR">Parte 3 —</span> Tomás:</strong> Almost done! What's your email address? <strong>Sofia:</strong> It's sofia41@sunrise.org. That's S-O-F-I-A-4-1 at sunrise dot org. <strong>Tomás:</strong> Got it. And what's your cell phone number? <strong>Sofia:</strong> It's 617-555-0194. <strong>Tomás:</strong> Perfect! Your class is on Thursday in Room 12.</p>
                     </div>
                   </div>
                 </div>
@@ -3408,12 +3449,12 @@
                   <p class="ex-instr">Ouça cada clipe e marque a opção correspondente.</p>
                   <p class="tts-note" hidden>Seu navegador não tem leitura de voz. Peça ao professor para ler o áudio em aula.</p>
                   <ol class="ex-list">
-                    <li>Clipe 1 <button type="button" class="listen-btn" data-say="E.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="a" data-show="E"><label class="opt"><input type="radio" name="1C-rg8" value="a"> E</label><label class="opt"><input type="radio" name="1C-rg8" value="b"> I</label></span></li>
-                    <li>Clipe 2 <button type="button" class="listen-btn" data-say="J.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="b" data-show="J"><label class="opt"><input type="radio" name="1C-rg9" value="a"> G</label><label class="opt"><input type="radio" name="1C-rg9" value="b"> J</label></span></li>
-                    <li>Clipe 3 <button type="button" class="listen-btn" data-say="R.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="b" data-show="R"><label class="opt"><input type="radio" name="1C-rg10" value="a"> A</label><label class="opt"><input type="radio" name="1C-rg10" value="b"> R</label></span></li>
-                    <li>Clipe 4 <button type="button" class="listen-btn" data-say="K.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="a" data-show="K"><label class="opt"><input type="radio" name="1C-rg11" value="a"> K</label><label class="opt"><input type="radio" name="1C-rg11" value="b"> Q</label></span></li>
-                    <li>Clipe 5 <button type="button" class="listen-btn" data-say="V.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="b" data-show="V"><label class="opt"><input type="radio" name="1C-rg12" value="a"> B</label><label class="opt"><input type="radio" name="1C-rg12" value="b"> V</label></span></li>
-                    <li>Clipe 6 <button type="button" class="listen-btn" data-say="I.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="a" data-show="I"><label class="opt"><input type="radio" name="1C-rg13" value="a"> I</label><label class="opt"><input type="radio" name="1C-rg13" value="b"> Y</label></span></li>
+                    <li>Clipe 1 <button type="button" class="listen-btn" data-audio="audio/letters/e.mp3" data-say="E.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="a" data-show="E"><label class="opt"><input type="radio" name="1C-rg8" value="a"> E</label><label class="opt"><input type="radio" name="1C-rg8" value="b"> I</label></span></li>
+                    <li>Clipe 2 <button type="button" class="listen-btn" data-audio="audio/letters/j.mp3" data-say="J.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="b" data-show="J"><label class="opt"><input type="radio" name="1C-rg9" value="a"> G</label><label class="opt"><input type="radio" name="1C-rg9" value="b"> J</label></span></li>
+                    <li>Clipe 3 <button type="button" class="listen-btn" data-audio="audio/letters/r.mp3" data-say="R.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="b" data-show="R"><label class="opt"><input type="radio" name="1C-rg10" value="a"> A</label><label class="opt"><input type="radio" name="1C-rg10" value="b"> R</label></span></li>
+                    <li>Clipe 4 <button type="button" class="listen-btn" data-audio="audio/letters/k.mp3" data-say="K.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="a" data-show="K"><label class="opt"><input type="radio" name="1C-rg11" value="a"> K</label><label class="opt"><input type="radio" name="1C-rg11" value="b"> Q</label></span></li>
+                    <li>Clipe 5 <button type="button" class="listen-btn" data-audio="audio/letters/v.mp3" data-say="V.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="b" data-show="V"><label class="opt"><input type="radio" name="1C-rg12" value="a"> B</label><label class="opt"><input type="radio" name="1C-rg12" value="b"> V</label></span></li>
+                    <li>Clipe 6 <button type="button" class="listen-btn" data-audio="audio/letters/i.mp3" data-say="I.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="a" data-show="I"><label class="opt"><input type="radio" name="1C-rg13" value="a"> I</label><label class="opt"><input type="radio" name="1C-rg13" value="b"> Y</label></span></li>
                     <li>Clipe 7 <button type="button" class="listen-btn" data-say="A, T, M.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="a" data-show="ATM"><label class="opt"><input type="radio" name="1C-rg14" value="a"> ATM</label><label class="opt"><input type="radio" name="1C-rg14" value="b"> ETM</label><label class="opt"><input type="radio" name="1C-rg14" value="c"> ITM</label></span></li>
                     <li>Clipe 8 <button type="button" class="listen-btn" data-say="U, S, B.">▶ Ouvir</button> &nbsp; <span class="q rg" lang="en" data-type="radio" data-ans="b" data-show="USB"><label class="opt"><input type="radio" name="1C-rg15" value="a"> OSB</label><label class="opt"><input type="radio" name="1C-rg15" value="b"> USB</label><label class="opt"><input type="radio" name="1C-rg15" value="c"> ESB</label></span></li>
                   </ol>
@@ -3423,12 +3464,12 @@
                   <div class="ex-title">Parte B — Sobrenomes e palavras soletradas</div>
                   <p class="ex-instr">Ouça a soletração letra por letra e digite o sobrenome (1–4) ou o objeto da sala (5–6).</p>
                   <ol class="ex-list">
-                    <li lang="en"><button type="button" class="listen-btn" data-say="C, L, A, R, K.">▶ Soletração 1</button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="Clark" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="G, O, M, E, Z.">▶ Soletração 2</button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="Gomez" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="H, A, Y, E, S.">▶ Soletração 3</button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="Hayes" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="P, A, R, K, E, R.">▶ Soletração 4</button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="Parker" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="W, I, N, D, O, W.">▶ Soletração 5</button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="window" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
-                    <li lang="en"><button type="button" class="listen-btn" data-say="B, O, A, R, D.">▶ Soletração 6</button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="board" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="C, L, A, R, K."><span lang="pt-BR">▶ Soletração 1</span></button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="Clark" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="G, O, M, E, Z."><span lang="pt-BR">▶ Soletração 2</span></button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="Gomez" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="H, A, Y, E, S."><span lang="pt-BR">▶ Soletração 3</span></button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="Hayes" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="P, A, R, K, E, R."><span lang="pt-BR">▶ Soletração 4</span></button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="Parker" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="W, I, N, D, O, W."><span lang="pt-BR">▶ Soletração 5</span></button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="window" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
+                    <li lang="en"><button type="button" class="listen-btn" data-say="B, O, A, R, D."><span lang="pt-BR">▶ Soletração 6</span></button> <input type="text" maxlength="500" class="q w-160" data-type="text" data-ans="board" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="resposta"></li>
                   </ol>
                 </div>
 
@@ -3442,8 +3483,8 @@
                   <div class="ex">
                     <div class="ex-title">Transcrições</div>
                     <div class="paper" lang="en">
-                      <p><strong>Parte A:</strong> 1. E • 2. J • 3. R • 4. K • 5. V • 6. I • 7. A-T-M • 8. U-S-B.</p>
-                      <p><strong>Parte B:</strong> 1. C-L-A-R-K (Clark) • 2. G-O-M-E-Z (Gomez) • 3. H-A-Y-E-S (Hayes) • 4. P-A-R-K-E-R (Parker) • 5. W-I-N-D-O-W (window) • 6. B-O-A-R-D (board).</p>
+                      <p><strong><span lang="pt-BR">Parte A:</span></strong> 1. E • 2. J • 3. R • 4. K • 5. V • 6. I • 7. A-T-M • 8. U-S-B.</p>
+                      <p><strong><span lang="pt-BR">Parte B:</span></strong> 1. C-L-A-R-K (Clark) • 2. G-O-M-E-Z (Gomez) • 3. H-A-Y-E-S (Hayes) • 4. P-A-R-K-E-R (Parker) • 5. W-I-N-D-O-W (window) • 6. B-O-A-R-D (board).</p>
                     </div>
                   </div>
                 </div>
@@ -3474,12 +3515,12 @@
                   <p class="ex-instr">Em cada linha, três palavras compartilham o som indicado e <strong>uma tem som diferente</strong>. Ouça e escolha a palavra intrusa.</p>
                   <p class="tts-note" hidden>Seu navegador não tem leitura de voz. Peça ao professor para ler o áudio em aula.</p>
                   <ol class="ex-list">
-                    <li lang="en">Grupo /oʊ/: <strong>phone • window • open • two</strong> &nbsp; <button type="button" class="listen-btn" data-say="phone, window, open, two">▶ Ouvir</button> &nbsp; <select class="q" data-type="select" data-ans="two" aria-label="resposta"><option value="">—</option><option value="phone">phone</option><option value="window">window</option><option value="open">open</option><option value="two">two</option></select></li>
-                    <li lang="en">Grupo /u/: <strong>boot • room • two • go</strong> &nbsp; <button type="button" class="listen-btn" data-say="boot, room, two, go">▶ Ouvir</button> &nbsp; <select class="q" data-type="select" data-ans="go" aria-label="resposta"><option value="">—</option><option value="boot">boot</option><option value="room">room</option><option value="two">two</option><option value="go">go</option></select></li>
-                    <li lang="en">Grupo /ɑr/: <strong>car • park • garden • table</strong> &nbsp; <button type="button" class="listen-btn" data-say="car, park, garden, table">▶ Ouvir</button> &nbsp; <select class="q" data-type="select" data-ans="table" aria-label="resposta"><option value="">—</option><option value="car">car</option><option value="park">park</option><option value="garden">garden</option><option value="table">table</option></select></li>
-                    <li lang="en">Grupo /oʊ/: <strong>no • hello • coat • card</strong> &nbsp; <button type="button" class="listen-btn" data-say="no, hello, coat, card">▶ Ouvir</button> &nbsp; <select class="q" data-type="select" data-ans="card" aria-label="resposta"><option value="">—</option><option value="no">no</option><option value="hello">hello</option><option value="coat">coat</option><option value="card">card</option></select></li>
-                    <li lang="en">Grupo /u/: <strong>food • blue • afternoon • home</strong> &nbsp; <button type="button" class="listen-btn" data-say="food, blue, afternoon, home">▶ Ouvir</button> &nbsp; <select class="q" data-type="select" data-ans="home" aria-label="resposta"><option value="">—</option><option value="food">food</option><option value="blue">blue</option><option value="afternoon">afternoon</option><option value="home">home</option></select></li>
-                    <li lang="en">Grupo /ɑr/: <strong>are • start • Argentina • school</strong> &nbsp; <button type="button" class="listen-btn" data-say="are, start, Argentina, school">▶ Ouvir</button> &nbsp; <select class="q" data-type="select" data-ans="school" aria-label="resposta"><option value="">—</option><option value="are">are</option><option value="start">start</option><option value="Argentina">Argentina</option><option value="school">school</option></select></li>
+                    <li lang="en"><span lang="pt-BR">Grupo</span> /oʊ/: <strong>phone • window • open • two</strong> &nbsp; <button type="button" class="listen-btn" data-say="phone, window, open, two"><span lang="pt-BR">▶ Ouvir</span></button> &nbsp; <select class="q" data-type="select" data-ans="two" aria-label="resposta"><option value="">—</option><option value="phone">phone</option><option value="window">window</option><option value="open">open</option><option value="two">two</option></select></li>
+                    <li lang="en"><span lang="pt-BR">Grupo</span> /u/: <strong>boot • room • two • go</strong> &nbsp; <button type="button" class="listen-btn" data-say="boot, room, two, go"><span lang="pt-BR">▶ Ouvir</span></button> &nbsp; <select class="q" data-type="select" data-ans="go" aria-label="resposta"><option value="">—</option><option value="boot">boot</option><option value="room">room</option><option value="two">two</option><option value="go">go</option></select></li>
+                    <li lang="en"><span lang="pt-BR">Grupo</span> /ɑr/: <strong>car • park • garden • table</strong> &nbsp; <button type="button" class="listen-btn" data-say="car, park, garden, table"><span lang="pt-BR">▶ Ouvir</span></button> &nbsp; <select class="q" data-type="select" data-ans="table" aria-label="resposta"><option value="">—</option><option value="car">car</option><option value="park">park</option><option value="garden">garden</option><option value="table">table</option></select></li>
+                    <li lang="en"><span lang="pt-BR">Grupo</span> /oʊ/: <strong>no • hello • coat • card</strong> &nbsp; <button type="button" class="listen-btn" data-say="no, hello, coat, card"><span lang="pt-BR">▶ Ouvir</span></button> &nbsp; <select class="q" data-type="select" data-ans="card" aria-label="resposta"><option value="">—</option><option value="no">no</option><option value="hello">hello</option><option value="coat">coat</option><option value="card">card</option></select></li>
+                    <li lang="en"><span lang="pt-BR">Grupo</span> /u/: <strong>food • blue • afternoon • home</strong> &nbsp; <button type="button" class="listen-btn" data-say="food, blue, afternoon, home"><span lang="pt-BR">▶ Ouvir</span></button> &nbsp; <select class="q" data-type="select" data-ans="home" aria-label="resposta"><option value="">—</option><option value="food">food</option><option value="blue">blue</option><option value="afternoon">afternoon</option><option value="home">home</option></select></li>
+                    <li lang="en"><span lang="pt-BR">Grupo</span> /ɑr/: <strong>are • start • Argentina • school</strong> &nbsp; <button type="button" class="listen-btn" data-say="are, start, Argentina, school"><span lang="pt-BR">▶ Ouvir</span></button> &nbsp; <select class="q" data-type="select" data-ans="school" aria-label="resposta"><option value="">—</option><option value="are">are</option><option value="start">start</option><option value="Argentina">Argentina</option><option value="school">school</option></select></li>
                   </ol>
                 </div>
 
@@ -3487,16 +3528,16 @@
                   <div class="ex-title">Parte B — Letra → Grupo de som do alfabeto</div>
                   <p class="ex-instr">Ouça cada letra e escolha o grupo vocálico ao qual ela pertence.</p>
                   <div class="word-grid">
-                    <div class="word-row"><span class="word" lang="en">H</span> <button type="button" class="listen-btn" data-say="H.">▶</button> <select class="q" data-type="select" data-ans="ei" data-show="/eɪ/ (A, train)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
-                    <div class="word-row"><span class="word" lang="en">G</span> <button type="button" class="listen-btn" data-say="G.">▶</button> <select class="q" data-type="select" data-ans="i" data-show="/i/ (B, tree)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
-                    <div class="word-row"><span class="word" lang="en">J</span> <button type="button" class="listen-btn" data-say="J.">▶</button> <select class="q" data-type="select" data-ans="ei" data-show="/eɪ/ (A, train)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
-                    <div class="word-row"><span class="word" lang="en">S</span> <button type="button" class="listen-btn" data-say="S.">▶</button> <select class="q" data-type="select" data-ans="e" data-show="/ɛ/ (F, egg)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
-                    <div class="word-row"><span class="word" lang="en">Y</span> <button type="button" class="listen-btn" data-say="Y.">▶</button> <select class="q" data-type="select" data-ans="ai" data-show="/aɪ/ (I, bike)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
-                    <div class="word-row"><span class="word" lang="en">W</span> <button type="button" class="listen-btn" data-say="W.">▶</button> <select class="q" data-type="select" data-ans="u" data-show="/u/ (Q, boot)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
-                    <div class="word-row"><span class="word" lang="en">Z</span> <button type="button" class="listen-btn" data-say="Z.">▶</button> <select class="q" data-type="select" data-ans="i" data-show="/i/ (B, tree)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
-                    <div class="word-row"><span class="word" lang="en">K</span> <button type="button" class="listen-btn" data-say="K.">▶</button> <select class="q" data-type="select" data-ans="ei" data-show="/eɪ/ (A, train)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
-                    <div class="word-row"><span class="word" lang="en">X</span> <button type="button" class="listen-btn" data-say="X.">▶</button> <select class="q" data-type="select" data-ans="e" data-show="/ɛ/ (F, egg)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
-                    <div class="word-row"><span class="word" lang="en">Q</span> <button type="button" class="listen-btn" data-say="Q.">▶</button> <select class="q" data-type="select" data-ans="u" data-show="/u/ (Q, boot)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
+                    <div class="word-row"><span class="word" lang="en">H</span> <button type="button" class="listen-btn" data-audio="audio/letters/h.mp3" data-say="H.">▶</button> <select class="q" data-type="select" data-ans="ei" data-show="/eɪ/ (A, train)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
+                    <div class="word-row"><span class="word" lang="en">G</span> <button type="button" class="listen-btn" data-audio="audio/letters/g.mp3" data-say="G.">▶</button> <select class="q" data-type="select" data-ans="i" data-show="/i/ (B, tree)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
+                    <div class="word-row"><span class="word" lang="en">J</span> <button type="button" class="listen-btn" data-audio="audio/letters/j.mp3" data-say="J.">▶</button> <select class="q" data-type="select" data-ans="ei" data-show="/eɪ/ (A, train)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
+                    <div class="word-row"><span class="word" lang="en">S</span> <button type="button" class="listen-btn" data-audio="audio/letters/s.mp3" data-say="S.">▶</button> <select class="q" data-type="select" data-ans="e" data-show="/ɛ/ (F, egg)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
+                    <div class="word-row"><span class="word" lang="en">Y</span> <button type="button" class="listen-btn" data-audio="audio/letters/y.mp3" data-say="Y.">▶</button> <select class="q" data-type="select" data-ans="ai" data-show="/aɪ/ (I, bike)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
+                    <div class="word-row"><span class="word" lang="en">W</span> <button type="button" class="listen-btn" data-audio="audio/letters/w.mp3" data-say="W.">▶</button> <select class="q" data-type="select" data-ans="u" data-show="/u/ (Q, boot)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
+                    <div class="word-row"><span class="word" lang="en">Z</span> <button type="button" class="listen-btn" data-audio="audio/letters/z.mp3" data-say="Z.">▶</button> <select class="q" data-type="select" data-ans="i" data-show="/i/ (B, tree)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
+                    <div class="word-row"><span class="word" lang="en">K</span> <button type="button" class="listen-btn" data-audio="audio/letters/k.mp3" data-say="K.">▶</button> <select class="q" data-type="select" data-ans="ei" data-show="/eɪ/ (A, train)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
+                    <div class="word-row"><span class="word" lang="en">X</span> <button type="button" class="listen-btn" data-audio="audio/letters/x.mp3" data-say="X.">▶</button> <select class="q" data-type="select" data-ans="e" data-show="/ɛ/ (F, egg)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
+                    <div class="word-row"><span class="word" lang="en">Q</span> <button type="button" class="listen-btn" data-audio="audio/letters/q.mp3" data-say="Q.">▶</button> <select class="q" data-type="select" data-ans="u" data-show="/u/ (Q, boot)" data-opts="alpha-sounds" aria-label="resposta"></select></div>
                   </div>
                 </div>
 
@@ -3519,6 +3560,7 @@
 
             <div class="empty-filter-msg">Nenhuma atividade encontrada para a habilidade selecionada.</div>
           </div>
+          </section>
         </main>
 
         <nav class="lesson-pager" aria-label="Navegação entre lições">
@@ -3526,14 +3568,17 @@
           <a href="#/unidades" class="btn-action btn-primary pager-btn">Voltar às unidades →</a>
         </nav>
 
-        <footer class="page-footer">Diffusion — Área do Aluno<br> <button type="button" class="reset-link reset-all">Reiniciar atividades (modo de teste)</button></footer>
+        <footer class="page-footer">Diffusion — Área do Aluno</footer>
       </div>
     </section>
 
     <!-- ==================== PROFESSOR: PAINEL (BLOCOS) ==================== -->
     <section class="view view-professor" data-view="professor" hidden>
       <div class="page-wrapper">
-        <h1 class="view-heading" tabindex="-1">Painel do Professor</h1>
+        <div class="teacher-header-row">
+          <h1 class="view-heading" tabindex="-1">Painel do Professor</h1>
+          <button type="button" class="btn-action btn-secondary btn-inline teacher-refresh-btn"><span aria-hidden="true">↻ </span>Atualizar</button>
+        </div>
         <p class="professor-lead">Escolha uma área para começar.</p>
         <p id="teacher-hub-alert" class="warn-box" role="status" hidden></p>
         <main id="teacher-hub" class="teacher-hub-grid" aria-label="Áreas do professor"></main>
@@ -3545,8 +3590,11 @@
     <section class="view view-professor-cadastrar" data-view="professor-cadastrar" hidden>
       <div class="page-wrapper">
         <a href="#/professor" class="back-link">← Voltar ao painel</a>
-        <h1 class="view-heading" tabindex="-1">Cadastrar novo aluno</h1>
-        <p class="professor-lead">O sistema gera um código (ex.: ALU-105) e um PIN de 6 números. Entregue os dois ao aluno: o PIN só aparece uma vez.</p>
+        <div class="teacher-header-row">
+          <h1 class="view-heading" tabindex="-1">Cadastrar novo aluno</h1>
+          <button type="button" class="btn-action btn-secondary btn-inline teacher-refresh-btn"><span aria-hidden="true">↻ </span>Atualizar</button>
+        </div>
+        <p class="professor-lead">O sistema gera um código único (ex.: ALU-K7M9P) e um PIN de 6 números. Entregue os dois ao aluno: o PIN só aparece uma vez.</p>
         <main class="teacher-main">
           <section class="topic-box mb-14" aria-labelledby="new-student-h2">
             <h2 id="new-student-h2" class="teacher-box-h2">Dados do aluno</h2>
@@ -3574,7 +3622,10 @@
     <section class="view view-professor-alunos" data-view="professor-alunos" hidden>
       <div class="page-wrapper">
         <a href="#/professor" class="back-link">← Voltar ao painel</a>
-        <h1 class="view-heading" tabindex="-1">Meus alunos</h1>
+        <div class="teacher-header-row">
+          <h1 class="view-heading" tabindex="-1">Meus alunos</h1>
+          <button type="button" class="btn-action btn-secondary btn-inline teacher-refresh-btn"><span aria-hidden="true">↻ </span>Atualizar</button>
+        </div>
         <main class="teacher-main">
           <section class="topic-box mb-14" aria-labelledby="my-students-h2">
             <h2 id="my-students-h2" class="teacher-box-h2">Alunos cadastrados <span id="student-count"></span></h2>
@@ -3593,7 +3644,10 @@
     <section class="view view-professor-pendentes" data-view="professor-pendentes" hidden>
       <div class="page-wrapper">
         <a href="#/professor" class="back-link">← Voltar ao painel</a>
-        <h1 class="view-heading" tabindex="-1">Correções pendentes</h1>
+        <div class="teacher-header-row">
+          <h1 class="view-heading" tabindex="-1">Correções pendentes</h1>
+          <button type="button" class="btn-action btn-secondary btn-inline teacher-refresh-btn"><span aria-hidden="true">↻ </span>Atualizar</button>
+        </div>
         <p id="pending-info" class="professor-lead" aria-live="polite"></p>
         <ul id="pending-list" class="teacher-student-list"></ul>
       </div>
@@ -3603,7 +3657,10 @@
     <section class="view view-professor-gabaritos" data-view="professor-gabaritos" hidden>
       <div class="page-wrapper">
         <a href="#/professor" class="back-link">← Voltar ao painel</a>
-        <h1 class="view-heading" tabindex="-1">Gabarito do Professor</h1>
+        <div class="teacher-header-row">
+          <h1 class="view-heading" tabindex="-1">Gabarito do Professor</h1>
+          <button type="button" class="btn-action btn-secondary btn-inline teacher-refresh-btn"><span aria-hidden="true">↻ </span>Atualizar</button>
+        </div>
         <p class="professor-lead">Respostas de apoio para as atividades feitas em aula.</p>
         <main class="teacher-main">
           <section class="topic-box mb-14" aria-labelledby="ref-1b6-heading">
@@ -3643,7 +3700,10 @@
     <section class="view view-professor-conta" data-view="professor-conta" hidden>
       <div class="page-wrapper">
         <a href="#/professor" class="back-link">← Voltar ao painel</a>
-        <h1 class="view-heading" tabindex="-1">Minha conta</h1>
+        <div class="teacher-header-row">
+          <h1 class="view-heading" tabindex="-1">Minha conta</h1>
+          <button type="button" class="btn-action btn-secondary btn-inline teacher-refresh-btn"><span aria-hidden="true">↻ </span>Atualizar</button>
+        </div>
         <p id="account-info" class="professor-lead"></p>
         <main class="teacher-main">
           <section class="topic-box mb-14" aria-labelledby="pwd-h2">
@@ -3703,7 +3763,10 @@
     <section class="view view-professor-aluno" data-view="professor-aluno" hidden>
       <div class="page-wrapper">
         <a href="#/professor/alunos" class="back-link">← Voltar para meus alunos</a>
-        <h1 id="student-home-title" class="view-heading" tabindex="-1">Aluno</h1>
+        <div class="teacher-header-row">
+          <h1 id="student-home-title" class="view-heading" tabindex="-1">Aluno</h1>
+          <button type="button" class="btn-action btn-secondary btn-inline teacher-refresh-btn"><span aria-hidden="true">↻ </span>Atualizar</button>
+        </div>
         <div id="student-home"></div>
       </div>
     </section>
@@ -3712,7 +3775,10 @@
     <section class="view view-professor-aluno-unidade" data-view="professor-aluno-unidade" hidden>
       <div class="page-wrapper">
         <a id="student-unit-back" href="#/professor/alunos" class="back-link">← Voltar às unidades do aluno</a>
-        <h1 id="student-unit-title" class="view-heading" tabindex="-1">Unidade</h1>
+        <div class="teacher-header-row">
+          <h1 id="student-unit-title" class="view-heading" tabindex="-1">Unidade</h1>
+          <button type="button" class="btn-action btn-secondary btn-inline teacher-refresh-btn"><span aria-hidden="true">↻ </span>Atualizar</button>
+        </div>
         <div id="student-unit"></div>
       </div>
     </section>
@@ -3721,7 +3787,10 @@
     <section class="view view-professor-aluno-licao" data-view="professor-aluno-licao" hidden>
       <div class="page-wrapper">
         <a id="student-lesson-back" href="#/professor/alunos" class="back-link">← Voltar aos assuntos</a>
-        <h1 id="student-lesson-title" class="view-heading" tabindex="-1">Assunto</h1>
+        <div class="teacher-header-row">
+          <h1 id="student-lesson-title" class="view-heading" tabindex="-1">Assunto</h1>
+          <button type="button" class="btn-action btn-secondary btn-inline teacher-refresh-btn"><span aria-hidden="true">↻ </span>Atualizar</button>
+        </div>
         <div id="student-lesson"></div>
       </div>
     </section>
@@ -3738,8 +3807,8 @@
       </div>
     </dialog>
 
-    <!-- Banco de dados: cliente Supabase (CDN) + configuração do projeto -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2" defer></script>
+    <!-- Banco de dados: cliente Supabase local fixado (@supabase/supabase-js@2.119.2) + configuração do projeto -->
+    <script src="vendor/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous" defer></script>
     <script src="config.js" defer></script>
     <script src="script.js" defer></script>
   </body>

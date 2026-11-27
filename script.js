@@ -176,18 +176,6 @@
     }
   }
 
-  function isDebugMode() {
-    var search = (window.location && window.location.search) || '';
-    return /[?&]debug=1(?:&|$)/.test(search);
-  }
-
-  function applyDebugVisibility() {
-    var showReset = isDebugMode();
-    document.querySelectorAll('.reset-all').forEach(function (btn) {
-      btn.hidden = !showReset;
-    });
-  }
-
   function formatCharNum(n) {
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
@@ -271,8 +259,14 @@
     states: {}       // 'código|lição|atividade' -> estado da atividade
   };
   var outbox = [];
+  var outboxWaiters = {};        // id -> { resolve, reject, onOffline }
   var outboxBusy = false;
+  var outboxLockPending = false;
   var outboxRetryTimer = null;
+  var outboxPaused = false;      // sessão expirou: a fila fica guardada até o mesmo usuário entrar de novo
+  var syncIssue = '';            // '' | 'offline' | 'server'
+  var needsServerReload = false; // o boot não conseguiu carregar os dados do servidor
+  var pendingBootNotice = '';    // aviso exibido depois que a primeira tela aparece
   var lastTeacherRefresh = 0;
   var lastStudentRefresh = 0;
 
@@ -285,12 +279,57 @@
       return res.data;
     });
   }
-  // Erro devolvido pelo PostgreSQL (tem código SQL) x falha de rede.
+  // Erro devolvido pelo PostgreSQL/PostgREST (tem código) x falha de rede.
   function isServerError(err) {
     return !!(err && typeof err.code === 'string' && err.code.length > 0);
   }
   function errorHas(err, token) {
     return !!(err && String(err.message || '').indexOf(token) > -1);
+  }
+  // Falha temporária (sem rede, timeout, rate-limit ou erro 5xx/indisponibilidade)
+  // x recusa definitiva da operação pelo servidor.
+  function isTransientError(err) {
+    if (!err) return true;
+    if (errorHas(err, 'BANCO_NAO_CONFIGURADO')) return true;
+    var status = typeof err.status === 'number' ? err.status : 0;
+    if (status >= 500 || status === 429 || status === 408) return true;
+    if (!isServerError(err)) return true;
+    var c = String(err.code || '');
+    if (c === '429' || c === 'over_request_rate_limit' || errorHas(err, 'rate limit')) return true;
+    return /^08|^5[3478]|^XX/.test(c);
+  }
+
+  /* ---------- Dono das operações na fila (role + code/email, sem p_token) ---------- */
+  function buildOwner(sess) {
+    if (!sess || !sess.role) return null;
+    if (sess.role === 'teacher' && sess.email) {
+      return { role: 'teacher', email: String(sess.email).trim().toLowerCase() };
+    }
+    if (sess.role === 'student' && sess.code) {
+      return { role: 'student', code: String(sess.code).trim().toUpperCase() };
+    }
+    return null;
+  }
+  function ownerKey(owner) {
+    if (!owner) return '';
+    if (typeof owner === 'string') return owner;
+    if (owner.role === 'teacher' && owner.email) return 'teacher:' + String(owner.email).trim().toLowerCase();
+    if (owner.role === 'student' && owner.code) return 'student:' + String(owner.code).trim().toUpperCase();
+    return '';
+  }
+  function sameOwner(a, b) {
+    var ka = ownerKey(a), kb = ownerKey(b);
+    return !!(ka && kb && ka === kb);
+  }
+  function formatOwner(owner) {
+    if (!owner) return 'outro usu\u00E1rio';
+    if (typeof owner === 'string') return owner.replace(/^[a-z]+:/, '');
+    if (owner.role === 'teacher') return owner.email || 'professor';
+    if (owner.role === 'student') return owner.code || 'aluno';
+    return 'outro usu\u00E1rio';
+  }
+  function newOpId() {
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   }
 
   function friendlyDbError(err) {
@@ -315,7 +354,8 @@
       SENHA_FRACA: 'A senha precisa ter de ' + PASSWORD_MIN_LEN + ' a ' + PASSWORD_MAX_LEN + ' caracteres.',
       SENHA_LONGA: 'A senha n\u00E3o pode ultrapassar ' + PASSWORD_MAX_LEN + ' caracteres.',
       RECUPERACAO_INVALIDA: 'E-mail ou chave de recupera\u00E7\u00E3o incorretos.',
-      SENHA_ATUAL_INCORRETA: 'Senha atual incorreta.'
+      SENHA_ATUAL_INCORRETA: 'Senha atual incorreta.',
+      CONVITE_INVALIDO: 'C\u00F3digo de convite inv\u00E1lido ou j\u00E1 utilizado.'
     };
     var k;
     for (k in MSG) {
@@ -327,6 +367,9 @@
     if (errorHas(err, 'NOTA_INVALIDA')) return 'Nota inv\u00E1lida.';
     if (errorHas(err, 'ALUNO_NAO_ENCONTRADO')) return 'Aluno n\u00E3o encontrado.';
     if (errorHas(err, 'ATIVIDADE_NAO_ENTREGUE')) return 'O aluno ainda n\u00E3o entregou esta atividade.';
+    if (errorHas(err, 'LICAO_INVALIDA') || errorHas(err, 'ATIVIDADE_INVALIDA')) return 'Assunto ou atividade inv\u00E1lidos.';
+    if (errorHas(err, 'ESTADO_GRANDE')) return 'Os dados enviados ultrapassaram o limite m\u00E1ximo de tamanho.';
+    if (errorHas(err, 'ESTADO_INVALIDO') || errorHas(err, 'REVISAO_INVALIDA')) return 'Os dados enviados est\u00E3o em um formato inv\u00E1lido.';
     if (!isServerError(err)) return 'Sem conex\u00E3o com o servidor. Verifique a internet e tente de novo.';
     return 'N\u00E3o foi poss\u00EDvel concluir a opera\u00E7\u00E3o no servidor. Tente novamente em instantes.';
   }
@@ -334,6 +377,87 @@
   /* ---------- Sessão, cache local e restauração no boot ---------- */
   function persistCache() {
     writeJsonKey(CACHE_KEY, { students: DB.students, states: DB.states });
+  }
+  function readOutbox() {
+    var raw = readJsonKey(OUTBOX_KEY, []);
+    if (!Array.isArray(raw)) raw = [];
+    var dirty = false;
+    var clean = [];
+    for (var i = 0; i < raw.length; i++) {
+      var op = raw[i];
+      if (!op || typeof op.fn !== 'string') { dirty = true; continue; }
+      var args = op.args && typeof op.args === 'object' ? cloneJson(op.args) : {};
+      // Nunca mantém p_token salvo no localStorage; ele é injetado apenas no envio.
+      if (Object.prototype.hasOwnProperty.call(args, 'p_token')) {
+        delete args.p_token;
+        dirty = true;
+      }
+      var id = op.id;
+      if (!id) { id = newOpId(); dirty = true; }
+      var owner = op.owner || null;
+      if (!ownerKey(owner)) {
+        if (DB.session) owner = buildOwner(DB.session);
+        else if (op.fn === 'aluno_salvar' && op.local && op.local.code) {
+          owner = { role: 'student', code: String(op.local.code).toUpperCase() };
+        }
+        if (owner) dirty = true;
+      }
+      clean.push({ id: id, fn: op.fn, args: args, owner: owner, local: op.local || null });
+    }
+    outbox = clean;
+    if (dirty) writeJsonKey(OUTBOX_KEY, outbox.length ? outbox : null);
+    return outbox;
+  }
+  function getOutboxOwner() {
+    for (var i = 0; i < outbox.length; i++) {
+      if (ownerKey(outbox[i].owner)) return outbox[i].owner;
+    }
+    return null;
+  }
+  function resolveOutboxWaiter(opId) {
+    var w = outboxWaiters[opId];
+    if (!w) return;
+    delete outboxWaiters[opId];
+    if (typeof w.resolve === 'function') w.resolve({ ok: true });
+  }
+  function rejectOutboxWaiter(opId, err) {
+    var w = outboxWaiters[opId];
+    if (!w) return;
+    delete outboxWaiters[opId];
+    if (typeof w.reject === 'function') w.reject(err);
+  }
+  function notifyOutboxWaitersOffline() {
+    Object.keys(outboxWaiters).forEach(function (id) {
+      var w = outboxWaiters[id];
+      if (w && typeof w.onOffline === 'function') {
+        try { w.onOffline(); } catch (e) {}
+      }
+    });
+  }
+  function removeOutboxOp(opId) {
+    var list = readOutbox().filter(function (item) { return item.id !== opId; });
+    outbox = list;
+    writeJsonKey(OUTBOX_KEY, outbox.length ? outbox : null);
+  }
+  function clearOutbox() {
+    var ids = Object.keys(outboxWaiters);
+    outbox = [];
+    outboxPaused = false;
+    if (outboxRetryTimer) { clearTimeout(outboxRetryTimer); outboxRetryTimer = null; }
+    writeJsonKey(OUTBOX_KEY, null);
+    ids.forEach(function (id) {
+      rejectOutboxWaiter(id, { message: 'FILA_DESCARTADA', code: 'APP' });
+    });
+  }
+  function prefillLoginFromOwner(owner) {
+    if (!owner) return;
+    if (owner.role === 'student' && owner.code) {
+      var sInp = document.getElementById('student-id');
+      if (sInp && !sInp.value) sInp.value = owner.code;
+    } else if (owner.role === 'teacher' && owner.email) {
+      var tInp = document.getElementById('teacher-email');
+      if (tInp && !tInp.value) tInp.value = owner.email;
+    }
   }
   function applyServerPayload(data) {
     var students = {};
@@ -345,12 +469,21 @@
       };
     });
     (data.states || []).forEach(function (r) {
-      states[stateKey(r.code, r.lesson, r.activity)] = r.state;
+      var st = cloneJson(r.state || {});
+      delete st.score;
+      delete st.total;
+      states[stateKey(r.code, r.lesson, r.activity)] = st;
     });
     DB.students = students;
     DB.states = states;
-    // Reaplica gravações locais ainda não enviadas, para não "voltar no tempo".
-    outbox.forEach(function (op) { if (op.local) applyLocalOp(op.local); });
+    // Reaplica gravações locais ainda não enviadas do mesmo usuário, para não "voltar no tempo".
+    readOutbox();
+    var sessOwner = buildOwner(DB.session);
+    outbox.forEach(function (op) {
+      if (op.local && (!ownerKey(op.owner) || sameOwner(op.owner, sessOwner))) {
+        applyLocalOp(op.local);
+      }
+    });
     persistCache();
   }
   function setSession(sess) {
@@ -361,10 +494,58 @@
     setSession(null);
     DB.students = {};
     DB.states = {};
-    outbox = [];
-    writeJsonKey(OUTBOX_KEY, null);
+    syncIssue = '';
+    needsServerReload = false;
+    clearOutbox();
     writeJsonKey(CACHE_KEY, null);
     updateSyncStatus();
+  }
+  function refreshCurrentView() {
+    if (!initialRouteHandled) return;
+    var canonical = normalizeHash(window.location.hash);
+    updateGlobalHeader(canonical);
+    if (isTeacherRoute(canonical)) {
+      renderTeacherPage(canonical);
+    } else if (!isPublicRoute(canonical)) {
+      Object.keys(lessonControllers).forEach(function (lc) {
+        lessonControllers[lc].sync();
+      });
+      updateUnitsAndAssuntosProgress();
+    }
+  }
+  function pauseForExpiredSession(fromBoot) {
+    readOutbox();
+    var count = outbox.length;
+    var prevOwner = getOutboxOwner() || buildOwner(DB.session);
+    setSession(null);
+    DB.students = {};
+    DB.states = {};
+    syncIssue = '';
+    needsServerReload = false;
+    writeJsonKey(CACHE_KEY, null);
+    lastSyncedStudentCode = '';
+    if (outboxRetryTimer) { clearTimeout(outboxRetryTimer); outboxRetryTimer = null; }
+    prefillLoginFromOwner(prevOwner);
+    if (!count) {
+      outboxPaused = false;
+      updateSyncStatus();
+      if (!fromBoot) {
+        window.location.hash = '#/login';
+        handleRoute();
+      }
+      return;
+    }
+    var alreadyPaused = outboxPaused;
+    outboxPaused = true;
+    updateSyncStatus();
+    var msg = 'Sua sess\u00E3o expirou. Entre novamente para enviar ' + count + ' altera\u00E7\u00E3o(\u00F5es) pendente(s).';
+    if (fromBoot) {
+      pendingBootNotice = msg;
+    } else {
+      window.location.hash = '#/login';
+      handleRoute();
+      if (!alreadyPaused) uiAlert(msg);
+    }
   }
 
   // Busca no servidor tudo o que a sessão pode ver.
@@ -378,6 +559,9 @@
         code: data.student ? data.student.code : '',
         hasRecovery: data.teacher ? !!data.teacher.has_recovery : false
       });
+      syncIssue = '';
+      needsServerReload = false;
+      outboxPaused = false;
       applyServerPayload(data);
       if (data.role === 'teacher') lastTeacherRefresh = Date.now();
       else lastStudentRefresh = Date.now();
@@ -386,34 +570,63 @@
   }
 
   // Chamado na abertura da página: restaura a sessão salva.
+  // Só limpa dados locais se a sessão for comprovadamente inválida (SESSAO_INVALIDA)
+  // e não houver fila pendente; para outros erros (rede, 500, projeto pausado), usa o cache.
   function dbBoot() {
-    outbox = readJsonKey(OUTBOX_KEY, []) || [];
     var saved = readJsonKey(SESSION_KEY, null);
-    if (!saved || !saved.token) return Promise.resolve();
-    DB.session = saved;
+    if (saved && saved.token) DB.session = saved;
+    readOutbox();
+    if (!saved || !saved.token) {
+      if (outbox.length > 0) {
+        outboxPaused = true;
+        prefillLoginFromOwner(getOutboxOwner());
+      }
+      return Promise.resolve();
+    }
     return dbLoadSession(saved.token).then(function () {
       flushOutbox();
     }, function (err) {
-      if (isServerError(err)) {
-        clearLocalData();          // sessão expirada/inválida → volta ao login
-      } else {
-        var cache = readJsonKey(CACHE_KEY, null) || {};   // offline → usa o último cache
-        DB.students = cache.students || {};
-        DB.states = cache.states || {};
-        updateSyncStatus('offline');
+      if (errorHas(err, 'SESSAO_INVALIDA')) {
+        if (outbox.length > 0) {
+          pauseForExpiredSession(true);
+        } else {
+          clearLocalData();
+        }
+        return;
       }
+      var cache = readJsonKey(CACHE_KEY, null) || {};
+      DB.students = cache.students || {};
+      DB.states = cache.states || {};
+      var sessOwner = buildOwner(DB.session);
+      outbox.forEach(function (op) {
+        if (op.local && (!ownerKey(op.owner) || sameOwner(op.owner, sessOwner))) {
+          applyLocalOp(op.local);
+        }
+      });
+      needsServerReload = true;
+      syncIssue = (isServerError(err) || (err && typeof err.status === 'number' && err.status >= 500)) ? 'server' : 'offline';
+      updateSyncStatus();
+      if (outboxRetryTimer) clearTimeout(outboxRetryTimer);
+      outboxRetryTimer = setTimeout(flushOutbox, 15000);
     });
   }
 
   function dbRefresh(minIntervalMs) {
-    if (!DB.session || outbox.length) return Promise.resolve(false);
+    readOutbox();
+    if (!DB.session || !DB.session.token || outbox.length) return Promise.resolve(false);
     var isTeacher = DB.session.role === 'teacher';
     var last = isTeacher ? lastTeacherRefresh : lastStudentRefresh;
     if (Date.now() - last < (minIntervalMs || 0)) return Promise.resolve(false);
     var before = JSON.stringify([DB.students, DB.states]);
     return dbLoadSession(DB.session.token).then(function () {
+      updateSyncStatus();
       return JSON.stringify([DB.students, DB.states]) !== before;
-    }, function () { return false; });
+    }, function (err) {
+      if (errorHas(err, 'SESSAO_INVALIDA')) {
+        pauseForExpiredSession(false);
+      }
+      return false;
+    });
   }
 
   function migrateLegacyStorage() {
@@ -451,7 +664,10 @@
     if (local.type === 'delete') {
       delete DB.states[k];
     } else if (local.type === 'set') {
-      DB.states[k] = cloneJson(local.state);
+      var stCopy = cloneJson(local.state || {});
+      delete stCopy.score;
+      delete stCopy.total;
+      DB.states[k] = stCopy;
     } else if (local.type === 'review') {
       var st = DB.states[k];
       if (!st) return;
@@ -461,51 +677,266 @@
       });
     }
   }
-  function enqueue(fn, args, local) {
+  function withOutboxLock(work) {
+    if (window.navigator && window.navigator.locks && typeof window.navigator.locks.request === 'function') {
+      return window.navigator.locks.request('diffusion-outbox', function () {
+        return work();
+      });
+    }
+    return Promise.resolve().then(work);
+  }
+  // Enfileira uma operação e devolve uma Promise que só resolve após confirmação do servidor.
+  function enqueue(fn, args, local, onOffline) {
+    var cleanArgs = cloneJson(args || {});
+    delete cleanArgs.p_token;
     if (local) applyLocalOp(local);
     persistCache();
-    outbox.push({ fn: fn, args: args, local: local || null });
+    var id = newOpId();
+    var promise = new Promise(function (resolve, reject) {
+      outboxWaiters[id] = {
+        resolve: resolve,
+        reject: reject,
+        onOffline: typeof onOffline === 'function' ? onOffline : null
+      };
+    });
+    // Evita UnhandledPromiseRejection quando o chamador não encadeia .catch().
+    promise.then(null, function () {});
+    var list = readOutbox();
+    list.push({
+      id: id,
+      fn: fn,
+      args: cleanArgs,
+      owner: buildOwner(DB.session),
+      local: local || null
+    });
+    outbox = list;
     writeJsonKey(OUTBOX_KEY, outbox);
+    if (window.navigator && window.navigator.onLine === false) {
+      notifyOutboxWaitersOffline();
+    }
     flushOutbox();
+    return promise;
   }
-  function flushOutbox() {
-    if (outboxBusy) return;
-    if (!outbox.length) { updateSyncStatus(); return; }
+  function drainOutboxLoop() {
+    if (outboxBusy) return Promise.resolve();
+    readOutbox();
+    if (!outbox.length) {
+      outboxPaused = false;
+      updateSyncStatus();
+      return Promise.resolve();
+    }
+    if (outboxPaused || !DB.session || !DB.session.token) {
+      if (!DB.session || !DB.session.token) outboxPaused = true;
+      notifyOutboxWaitersOffline();
+      updateSyncStatus();
+      return Promise.resolve();
+    }
+    var op = outbox[0];
+    var sessOwner = buildOwner(DB.session);
+    if (ownerKey(op.owner) && !sameOwner(op.owner, sessOwner)) {
+      outboxPaused = true;
+      notifyOutboxWaitersOffline();
+      updateSyncStatus();
+      return Promise.resolve();
+    }
     outboxBusy = true;
     updateSyncStatus('saving');
-    var op = outbox[0];
-    dbRpc(op.fn, op.args).then(function () {
-      outbox.shift();
-      writeJsonKey(OUTBOX_KEY, outbox);
+    var rpcArgs = cloneJson(op.args || {});
+    rpcArgs.p_token = DB.session.token;
+    return dbRpc(op.fn, rpcArgs).then(function () {
+      syncIssue = '';
+      removeOutboxOp(op.id);
+      resolveOutboxWaiter(op.id);
       outboxBusy = false;
-      flushOutbox();
+      if (outbox.length > 0) {
+        return drainOutboxLoop();
+      }
+      outboxPaused = false;
+      if (needsServerReload && DB.session && DB.session.token) {
+        return dbLoadSession(DB.session.token).then(function () {
+          refreshCurrentView();
+          updateSyncStatus();
+        }, function () {
+          updateSyncStatus();
+        });
+      }
+      updateSyncStatus();
     }, function (err) {
       outboxBusy = false;
-      if (isServerError(err)) {
-        // O servidor recusou (ex.: sessão expirada): descarta e avisa.
-        outbox.shift();
-        writeJsonKey(OUTBOX_KEY, outbox);
-        uiAlert('N\u00E3o foi poss\u00EDvel salvar uma altera\u00E7\u00E3o. ' + friendlyDbError(err));
-        flushOutbox();
-      } else {
-        updateSyncStatus('offline');
-        if (outboxRetryTimer) clearTimeout(outboxRetryTimer);
-        outboxRetryTimer = setTimeout(flushOutbox, 15000);
+      if (errorHas(err, 'SESSAO_INVALIDA')) {
+        notifyOutboxWaitersOffline();
+        pauseForExpiredSession(false);
+        return;
       }
+      if (!isTransientError(err)) {
+        // O servidor recusou a operação por regra de negócio/validação:
+        // descarta, avisa e recarrega o estado real do servidor.
+        removeOutboxOp(op.id);
+        rejectOutboxWaiter(op.id, err);
+        uiAlert('N\u00E3o foi poss\u00EDvel salvar uma altera\u00E7\u00E3o. ' + friendlyDbError(err));
+        var reloadPromise = (DB.session && DB.session.token)
+          ? dbLoadSession(DB.session.token).then(function () {
+              refreshCurrentView();
+            }, function (loadErr) {
+              if (errorHas(loadErr, 'SESSAO_INVALIDA')) pauseForExpiredSession(false);
+            })
+          : Promise.resolve();
+        return reloadPromise.then(function () {
+          if (outbox.length > 0 && DB.session && DB.session.token && !outboxPaused) {
+            return drainOutboxLoop();
+          }
+          updateSyncStatus();
+        });
+      }
+      syncIssue = (isServerError(err) || (err && typeof err.status === 'number' && err.status >= 500)) ? 'server' : 'offline';
+      notifyOutboxWaitersOffline();
+      updateSyncStatus();
+      if (outboxRetryTimer) clearTimeout(outboxRetryTimer);
+      outboxRetryTimer = setTimeout(flushOutbox, 15000);
     });
   }
-  window.addEventListener('online', flushOutbox);
+  function flushOutbox() {
+    if (outboxRetryTimer) {
+      clearTimeout(outboxRetryTimer);
+      outboxRetryTimer = null;
+    }
+    readOutbox();
+    if (!outbox.length) {
+      outboxPaused = false;
+      if (needsServerReload && DB.session && DB.session.token && !outboxBusy) {
+        dbLoadSession(DB.session.token).then(function () {
+          refreshCurrentView();
+          updateSyncStatus();
+        }, function (err) {
+          if (errorHas(err, 'SESSAO_INVALIDA')) {
+            pauseForExpiredSession(false);
+            return;
+          }
+          syncIssue = (isServerError(err) || (err && typeof err.status === 'number' && err.status >= 500)) ? 'server' : 'offline';
+          updateSyncStatus();
+          if (outboxRetryTimer) clearTimeout(outboxRetryTimer);
+          outboxRetryTimer = setTimeout(flushOutbox, 15000);
+        });
+      } else {
+        updateSyncStatus();
+      }
+      return;
+    }
+    if (outboxPaused || !DB.session || !DB.session.token) {
+      if (!DB.session || !DB.session.token) outboxPaused = true;
+      updateSyncStatus();
+      return;
+    }
+    if (outboxLockPending || outboxBusy) return;
+    outboxLockPending = true;
+    withOutboxLock(function () {
+      outboxLockPending = false;
+      return drainOutboxLoop();
+    }).then(null, function () {
+      outboxLockPending = false;
+      outboxBusy = false;
+      updateSyncStatus();
+    });
+  }
+  window.addEventListener('online', function () {
+    flushOutbox();
+  });
+  window.addEventListener('storage', function (e) {
+    if (!e) return;
+    if (e.key === OUTBOX_KEY || e.key === null) {
+      readOutbox();
+      if (DB.session && DB.session.token && !outboxPaused) {
+        var remainingIds = {};
+        outbox.forEach(function (item) { remainingIds[item.id] = true; });
+        Object.keys(outboxWaiters).forEach(function (id) {
+          if (!remainingIds[id]) resolveOutboxWaiter(id);
+        });
+      }
+      updateSyncStatus();
+      if (outbox.length > 0 && DB.session && DB.session.token && !outboxPaused) {
+        flushOutbox();
+      }
+    }
+    if (e.key === CACHE_KEY || e.key === null) {
+      var cache = readJsonKey(CACHE_KEY, null) || {};
+      DB.students = cache.students || {};
+      DB.states = cache.states || {};
+      readOutbox();
+      var sOwner = buildOwner(DB.session);
+      outbox.forEach(function (op) {
+        if (op.local && (!ownerKey(op.owner) || sameOwner(op.owner, sOwner))) applyLocalOp(op.local);
+      });
+      if (initialRouteHandled) {
+        var curRoute = normalizeHash(window.location.hash);
+        if (isTeacherRoute(curRoute)) {
+          renderTeacherPage(curRoute);
+        } else if (curRoute === '#/unidades' || curRoute === '#/assuntos') {
+          updateUnitsAndAssuntosProgress();
+        } else if (curRoute.indexOf('#/licao/') === 0) {
+          var lc = curRoute.slice('#/licao/'.length);
+          var ctrl = lessonControllers[lc];
+          if (ctrl) {
+            ctrl.panelHandlers.forEach(function (h) {
+              var st = loadActivityState(lc, h.id);
+              if (Boolean(st && st.done) !== h.isDone()) h.sync();
+            });
+            ctrl.updateProgress();
+          }
+        }
+      }
+    }
+    if (e.key === SESSION_KEY || e.key === null) {
+      var prevKey = ownerKey(buildOwner(DB.session));
+      var nextSess = readJsonKey(SESSION_KEY, null);
+      var nextKey = ownerKey(buildOwner(nextSess));
+      DB.session = nextSess;
+      readOutbox();
+      if (!nextSess || !nextSess.token) {
+        if (outbox.length > 0) {
+          outboxPaused = true;
+        } else {
+          outboxPaused = false;
+          DB.students = {};
+          DB.states = {};
+        }
+        lastSyncedStudentCode = '';
+        updateSyncStatus();
+        if (initialRouteHandled) handleRoute();
+      } else if (prevKey !== nextKey) {
+        var c2 = readJsonKey(CACHE_KEY, null) || {};
+        DB.students = c2.students || {};
+        DB.states = c2.states || {};
+        outboxPaused = false;
+        syncIssue = '';
+        lastSyncedStudentCode = null;
+        updateSyncStatus();
+        if (initialRouteHandled) handleRoute();
+        flushOutbox();
+      } else {
+        outboxPaused = false;
+        syncIssue = '';
+        updateSyncStatus();
+        flushOutbox();
+      }
+    }
+  });
 
   function updateSyncStatus(mode) {
     var elx = document.getElementById('sync-status');
     if (!elx) return;
     var n = outbox.length;
-    if (mode === 'offline' || (n && !outboxBusy && mode !== 'saving')) {
-      elx.textContent = '\u26A0 Sem conex\u00E3o' + (n ? ' \u2014 ' + n + ' altera\u00E7\u00E3o(\u00F5es) pendente(s)' : '');
+    if (outboxPaused && n) {
+      elx.textContent = '\u26A0 Sess\u00E3o expirada \u2014 ' + n + ' altera\u00E7\u00E3o(\u00F5es) pendente(s)';
       elx.className = 'sync-status sync-offline';
-    } else if (mode === 'saving' || n) {
+    } else if (mode === 'saving' || outboxBusy) {
       elx.textContent = 'Salvando\u2026';
       elx.className = 'sync-status sync-saving';
+    } else if (syncIssue === 'server') {
+      elx.textContent = '\u26A0 Servidor indispon\u00EDvel \u2014 usando dados locais' + (n ? ' (' + n + ' pendente(s))' : '');
+      elx.className = 'sync-status sync-offline';
+    } else if (mode === 'offline' || syncIssue === 'offline' || (n && !outboxBusy)) {
+      elx.textContent = '\u26A0 Sem conex\u00E3o' + (n ? ' \u2014 ' + n + ' altera\u00E7\u00E3o(\u00F5es) pendente(s)' : '');
+      elx.className = 'sync-status sync-offline';
     } else {
       elx.textContent = DB.session ? '\u2713 Salvo' : '';
       elx.className = 'sync-status sync-ok';
@@ -532,33 +963,58 @@
   }
   function dbStudentLogin(code, pin) {
     return dbRpc('aluno_login', { p_codigo: code, p_pin: pin }).then(unwrapResult)
-      .then(function (r) { return dbLoadSession(r.token); });
+      .then(function (r) {
+        return dbLoadSession(r.token).then(function (data) {
+          flushOutbox();
+          return data;
+        });
+      });
   }
   function dbTeacherLogin(email, password) {
     return dbRpc('professor_login', { p_email: email, p_senha: password }).then(unwrapResult)
-      .then(function (r) { return dbLoadSession(r.token); });
+      .then(function (r) {
+        return dbLoadSession(r.token).then(function (data) {
+          flushOutbox();
+          return data;
+        });
+      });
   }
 
-  function dbTeacherSignup(name, email, password) {
-    return dbRpc('professor_cadastro', { p_nome: name, p_email: email, p_senha: password })
+  function handleAuthRpcError(err) {
+    if (errorHas(err, 'SESSAO_INVALIDA')) {
+      pauseForExpiredSession(false);
+    }
+    throw err;
+  }
+
+  function dbTeacherSignup(name, email, password, invite) {
+    return dbRpc('professor_cadastro', { p_nome: name, p_email: email, p_senha: password, p_convite: invite })
       .then(unwrapResult)
       .then(function (r) {
-        return dbLoadSession(r.token).then(function () { return r.recovery_key || ''; });
+        return dbLoadSession(r.token).then(function () {
+          flushOutbox();
+          return r.recovery_key || '';
+        });
       });
   }
 
   function dbTeacherResetPassword(email, recoveryKey, newPassword) {
     return dbRpc('professor_redefinir_senha', { p_email: email, p_chave_recuperacao: recoveryKey, p_nova_senha: newPassword })
       .then(unwrapResult)
-      .then(function (r) { return dbLoadSession(r.token).then(function () { return r.recovery_key; }); });
+      .then(function (r) {
+        return dbLoadSession(r.token).then(function () {
+          flushOutbox();
+          return r.recovery_key;
+        });
+      });
   }
   function dbTeacherChangePassword(current, next) {
-    return dbRpc('professor_alterar_senha', { p_token: DB.session.token, p_atual: current, p_nova: next })
-      .then(unwrapResult);
+    return dbRpc('professor_alterar_senha', { p_token: DB.session && DB.session.token, p_atual: current, p_nova: next })
+      .then(unwrapResult, handleAuthRpcError);
   }
   function dbTeacherNewRecoveryKey(password) {
-    return dbRpc('professor_nova_chave_recuperacao', { p_token: DB.session.token, p_senha: password })
-      .then(unwrapResult)
+    return dbRpc('professor_nova_chave_recuperacao', { p_token: DB.session && DB.session.token, p_senha: password })
+      .then(unwrapResult, handleAuthRpcError)
       .then(function (r) {
         DB.session.hasRecovery = true;
         setSession(DB.session);
@@ -566,10 +1022,11 @@
       });
   }
   function dbResetStudentPin(code) {
-    return dbRpc('professor_redefinir_pin_aluno', { p_token: DB.session.token, p_codigo: code }).then(function (r) {
-      if (DB.students[code]) { DB.students[code].hasPin = true; persistCache(); }
-      return r.pin;
-    });
+    return dbRpc('professor_redefinir_pin_aluno', { p_token: DB.session && DB.session.token, p_codigo: code })
+      .then(function (r) {
+        if (DB.students[code]) { DB.students[code].hasPin = true; persistCache(); }
+        return r.pin;
+      }, handleAuthRpcError);
   }
   function dbLogout() {
     var token = DB.session && DB.session.token;
@@ -578,7 +1035,7 @@
   }
   function dbCreateStudent(name, email) {
     return dbRpc('criar_aluno', {
-      p_token: DB.session.token, p_nome: name, p_email: email || null
+      p_token: DB.session && DB.session.token, p_nome: name, p_email: email || null
     }).then(function (s) {
       DB.students[s.code] = {
         code: s.code, name: s.name, email: s.email || '',
@@ -586,40 +1043,56 @@
       };
       persistCache();
       return { student: DB.students[s.code], pin: s.pin };   // o PIN NÃO é guardado em DB/cache
-    });
+    }, handleAuthRpcError);
   }
-  // Aluno grava o próprio progresso (os campos do professor são preservados).
+  // Aluno grava o próprio progresso (nota e campos do professor nunca vêm do cliente).
   function dbStudentSave(lessonCode, activityId, state) {
     var code = getStudentCode();
     if (!code) return;
     var old = DB.states[stateKey(code, lessonCode, activityId)];
     if (old && old.done) return;   // envio único
     var merged = cloneJson(state);
+    delete merged.score;
+    delete merged.total;
     TEACHER_REVIEW_FIELDS.forEach(function (f) { delete merged[f]; });
     if (old) TEACHER_REVIEW_FIELDS.forEach(function (f) { if (old[f] !== undefined) merged[f] = old[f]; });
     enqueue('aluno_salvar',
-      { p_token: DB.session.token, p_licao: lessonCode, p_atividade: activityId, p_estado: merged },
+      { p_licao: lessonCode, p_atividade: activityId, p_estado: merged },
       { type: 'set', code: code, lesson: lessonCode, activity: activityId, state: merged });
   }
-  function dbStudentResetLesson(lessonCode) {
-    var code = getStudentCode();
-    if (!code) return;
-    Object.keys(DB.states).forEach(function (k) {
-      if (k.indexOf(code + '|' + lessonCode + '|') === 0) delete DB.states[k];
-    });
-    enqueue('aluno_reiniciar_licao', { p_token: DB.session.token, p_licao: lessonCode }, null);
-  }
   // Professor corrige: feedback, nota ajustada e confirmação de prática.
-  function dbTeacherReview(code, lessonCode, activityId, review) {
-    enqueue('professor_corrigir',
-      { p_token: DB.session.token, p_codigo: code, p_licao: lessonCode, p_atividade: activityId, p_revisao: review },
-      { type: 'review', code: code, lesson: lessonCode, activity: activityId, review: review });
+  function dbTeacherReview(code, lessonCode, activityId, review, onOffline) {
+    return enqueue('professor_corrigir',
+      { p_codigo: code, p_licao: lessonCode, p_atividade: activityId, p_revisao: review },
+      { type: 'review', code: code, lesson: lessonCode, activity: activityId, review: review },
+      onOffline);
   }
   // Professor libera refação (a tentativa anterior vai para o histórico no banco).
   function dbTeacherReopen(code, lessonCode, activityId) {
-    enqueue('professor_reabrir',
-      { p_token: DB.session.token, p_codigo: code, p_licao: lessonCode, p_atividade: activityId },
+    return enqueue('professor_reabrir',
+      { p_codigo: code, p_licao: lessonCode, p_atividade: activityId },
       { type: 'delete', code: code, lesson: lessonCode, activity: activityId });
+  }
+  // Professor reinicia um assunto inteiro do aluno (arquiva tudo em historico_atividades).
+  function dbTeacherResetStudentLesson(code, lessonCode) {
+    return dbRpc('professor_reiniciar_licao_aluno', {
+      p_token: DB.session && DB.session.token,
+      p_codigo: code,
+      p_licao: lessonCode
+    }).then(function (res) {
+      var prefix = code + '|' + lessonCode + '|';
+      Object.keys(DB.states).forEach(function (k) {
+        if (k.indexOf(prefix) === 0) delete DB.states[k];
+      });
+      var remaining = readOutbox().filter(function (op) {
+        return !(op.local && op.local.code === code && op.local.lesson === lessonCode);
+      });
+      outbox = remaining;
+      writeJsonKey(OUTBOX_KEY, outbox.length ? outbox : null);
+      persistCache();
+      updateSyncStatus();
+      return res;
+    });
   }
 
   function getDraftPrefix(lessonCode) {
@@ -1242,6 +1715,35 @@
 
   /* ---------- Gravação de fala no Speaking (MediaRecorder) ---------- */
   var activeRecorderStop = null;
+  var REC_FORMATS = [
+    { mime: 'audio/webm;codecs=opus', ext: '.webm' },
+    { mime: 'audio/webm',             ext: '.webm' },
+    { mime: 'audio/mp4;codecs=mp4a.40.2', ext: '.m4a' },
+    { mime: 'audio/mp4',              ext: '.m4a' },
+    { mime: 'audio/ogg;codecs=opus',  ext: '.ogg' },
+    { mime: 'audio/ogg',              ext: '.ogg' }
+  ];
+
+  function pickRecordingFormat() {
+    if (typeof window.MediaRecorder === 'function' && typeof window.MediaRecorder.isTypeSupported === 'function') {
+      for (var i = 0; i < REC_FORMATS.length; i++) {
+        try {
+          if (window.MediaRecorder.isTypeSupported(REC_FORMATS[i].mime)) {
+            return REC_FORMATS[i];
+          }
+        } catch (e) {}
+      }
+    }
+    return { mime: '', ext: '.webm' };
+  }
+
+  function extForMimeType(mime, fallbackExt) {
+    var m = String(mime || '').toLowerCase();
+    if (m.indexOf('mp4') > -1 || m.indexOf('aac') > -1 || m.indexOf('m4a') > -1) return '.m4a';
+    if (m.indexOf('ogg') > -1) return '.ogg';
+    if (m.indexOf('webm') > -1) return '.webm';
+    return fallbackExt || '.webm';
+  }
 
   function stopActiveRecording() {
     if (typeof activeRecorderStop === 'function') {
@@ -1272,9 +1774,10 @@
       noSup.textContent = 'Grava\u00E7\u00E3o de \u00E1udio n\u00E3o suportada neste navegador ou contexto.';
       exBox.appendChild(noSup);
     } else {
+      var chosenFmt = pickRecordingFormat();
       var instr = document.createElement('p');
       instr.className = 'ex-instr';
-      instr.textContent = 'Grave sua pr\u00E1tica para se ouvir e, se quiser, baixe o arquivo .webm para enviar ao professor.';
+      instr.textContent = 'Grave sua pr\u00E1tica para se ouvir e, se quiser, baixe o arquivo de \u00E1udio (' + chosenFmt.ext + ') para enviar ao professor.';
       exBox.appendChild(instr);
 
       var controls = document.createElement('div');
@@ -1288,8 +1791,8 @@
 
       var dlLink = document.createElement('a');
       dlLink.className = 'btn-action btn-secondary rec-download';
-      dlLink.download = 'diffusion-' + activityId + '.webm';
-      dlLink.textContent = 'Baixar .webm';
+      dlLink.download = 'diffusion-' + activityId + chosenFmt.ext;
+      dlLink.textContent = 'Baixar ' + chosenFmt.ext;
       dlLink.hidden = true;
       controls.appendChild(dlLink);
 
@@ -1341,7 +1844,13 @@
         window.navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
           streamRef = stream;
           chunks = [];
-          mediaRecorder = new window.MediaRecorder(stream);
+          try {
+            mediaRecorder = chosenFmt.mime
+              ? new window.MediaRecorder(stream, { mimeType: chosenFmt.mime })
+              : new window.MediaRecorder(stream);
+          } catch (e) {
+            mediaRecorder = new window.MediaRecorder(stream);
+          }
           mediaRecorder.ondataavailable = function (ev) {
             if (ev.data && ev.data.size > 0) chunks.push(ev.data);
           };
@@ -1352,11 +1861,14 @@
               if (blobUrl && window.URL.revokeObjectURL) {
                 try { window.URL.revokeObjectURL(blobUrl); } catch (e) {}
               }
-              var blob = new window.Blob(chunks, { type: 'audio/webm' });
-              // TODO(backend): upload para o professor avaliar a gravação do aluno
+              var actualMime = (mediaRecorder && mediaRecorder.mimeType) || chosenFmt.mime || 'audio/webm';
+              var actualExt = extForMimeType(actualMime, chosenFmt.ext);
+              var blob = new window.Blob(chunks, { type: actualMime });
               blobUrl = window.URL.createObjectURL(blob);
               player.src = blobUrl;
               player.hidden = false;
+              dlLink.download = 'diffusion-' + activityId + actualExt;
+              dlLink.textContent = 'Baixar ' + actualExt;
               dlLink.href = blobUrl;
               dlLink.hidden = false;
               statusSpan.textContent = 'Grava\u00E7\u00E3o pronta.';
@@ -1573,6 +2085,7 @@
       if (!prevUnitCompleted) {
         btn.classList.add('locked');
         btn.classList.remove('soon');
+        btn.removeAttribute('aria-disabled');
         btn.disabled = true;
         applyCardBadge(badge, 'locked');
         if (footer) footer.textContent = 'Requer conclus\u00E3o da Unidade ' + (uMeta.num - 1);
@@ -1584,6 +2097,7 @@
         btn.classList.remove('locked');
         btn.classList.add('soon');
         btn.disabled = false;
+        btn.setAttribute('aria-disabled', 'true');
         applyCardBadge(badge, 'soon');
         if (footer) footer.textContent = 'Em breve \u2014 conte\u00FAdo em prepara\u00E7\u00E3o';
         prevUnitCompleted = false;
@@ -1599,6 +2113,7 @@
       });
 
       btn.classList.remove('locked', 'soon');
+      btn.removeAttribute('aria-disabled');
       btn.disabled = false;
       if (footer) {
         footer.textContent = doneSum + '/' + totalSum + ' atividades';
@@ -1665,8 +2180,8 @@
     var cards = sectionEl.querySelectorAll('.activity-card');
     var emptyMsg = sectionEl.querySelector('.empty-filter-msg');
     var filterInfo = sectionEl.querySelector('.filter-info');
-    var resetBtn = sectionEl.querySelector('.reset-all');
     var progressText = sectionEl.querySelector('.lesson-progress-text');
+    var progressTrack = sectionEl.querySelector('.lesson-progress-track');
     var progressFill = sectionEl.querySelector('.lesson-progress-fill');
     var supportDetails = sectionEl.querySelector('details.support-material');
     var panels = sectionEl.querySelectorAll('.activity-panel');
@@ -1711,12 +2226,17 @@
         if (s && s.done) doneCount++;
       });
       var total = activityIds.length;
+      var pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+      var labelText = doneCount + ' de ' + total + ' atividades conclu\u00EDdas';
       if (progressText) {
-        progressText.textContent = doneCount + ' de ' + total + ' atividades conclu\u00EDdas';
+        progressText.textContent = labelText;
       }
       if (progressFill) {
-        var pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
         progressFill.style.width = pct + '%';
+      }
+      if (progressTrack) {
+        progressTrack.setAttribute('aria-valuenow', String(pct));
+        progressTrack.setAttribute('aria-valuetext', labelText);
       }
       updateUnitsAndAssuntosProgress();
     }
@@ -1751,6 +2271,23 @@
         actionsBar.insertBefore(checkBtn, submitBtn);
       }
 
+      var practiceHintEl = null;
+      if (mode === 'practice' && actionsBar && submitBtn) {
+        practiceHintEl = el('p', 'practice-disabled-note', 'Marque pelo menos um item da autoavalia\u00E7\u00E3o para registrar a pr\u00E1tica.');
+        practiceHintEl.id = 'practice-hint-' + id;
+        submitBtn.setAttribute('aria-describedby', practiceHintEl.id);
+        actionsBar.appendChild(practiceHintEl);
+      }
+
+      var draftNoteEl = null;
+      if (actionsBar) {
+        draftNoteEl = el('span', 'draft-saved-note', 'Rascunho salvo neste aparelho');
+        draftNoteEl.setAttribute('role', 'status');
+        draftNoteEl.setAttribute('aria-live', 'polite');
+        draftNoteEl.hidden = true;
+        actionsBar.appendChild(draftNoteEl);
+      }
+
       if (mode === 'practice' && skill === 'speaking') {
         initSpeakingRecorder(panel, id);
       }
@@ -1782,10 +2319,22 @@
         toggleBtn.className = 'btn-action toggle-btn ' + (done && !open ? 'btn-secondary' : 'btn-primary');
       }
 
+      function hasDraftContent(d) {
+        if (!d) return false;
+        var hasVal = Array.isArray(d.vals) && d.vals.some(function (v) { return String(v || '').trim() !== ''; });
+        var hasChk = Array.isArray(d.checks) && d.checks.some(function (c) { return !!c; });
+        return hasVal || hasChk;
+      }
+
       function refreshPracticeSubmitState() {
-        if (mode !== 'practice' || locked) return;
+        if (mode !== 'practice') return;
+        if (locked || done) {
+          if (practiceHintEl) practiceHintEl.hidden = true;
+          return;
+        }
         var anyChecked = Array.prototype.some.call(checks, function (c) { return c.checked; });
         submitBtn.disabled = !anyChecked;
+        if (practiceHintEl) practiceHintEl.hidden = anyChecked;
       }
 
       function clearSingleMark(qEl) {
@@ -1812,10 +2361,17 @@
         draftTimer = setTimeout(function () {
           draftTimer = null;
           if (done || locked || !hasStudentSession()) return;
-          saveDraftState(lessonCode, id, {
+          var draftObj = {
             vals: Array.prototype.map.call(qs, getVal),
             checks: Array.prototype.map.call(checks, function (c) { return c.checked; })
-          });
+          };
+          if (hasDraftContent(draftObj)) {
+            saveDraftState(lessonCode, id, draftObj);
+            if (draftNoteEl) draftNoteEl.hidden = false;
+          } else {
+            removeDraftState(lessonCode, id);
+            if (draftNoteEl) draftNoteEl.hidden = true;
+          }
         }, 400);
       }
 
@@ -1865,6 +2421,8 @@
         panel.querySelectorAll('.stress, .multi').forEach(function (el) { el.classList.add('locked'); });
         submitBtn.disabled = true;
         if (checkBtn) checkBtn.disabled = true;
+        if (practiceHintEl) practiceHintEl.hidden = true;
+        if (draftNoteEl) draftNoteEl.hidden = true;
       }
 
       function clearFeedbackAndUnlock() {
@@ -1884,6 +2442,7 @@
         panel.querySelectorAll('.stress, .multi').forEach(function (el) { el.classList.remove('locked'); });
         submitBtn.disabled = false;
         if (checkBtn) checkBtn.disabled = false;
+        if (draftNoteEl) draftNoteEl.hidden = true;
         resultBox.hidden = true;
         resultBox.innerHTML = '';
         var after = panel.querySelector('.after-submit');
@@ -1910,26 +2469,24 @@
           clearAllMarks();
           var ok = 0;
           qs.forEach(function (q) {
-            var good = isQuestionCorrect(q);
-            if (good) ok++;
-            q.classList.add(good ? 'q-ok' : 'q-bad');
-            var fb = document.createElement('span');
-            fb.className = 'fb ' + (good ? 'fb-ok' : 'fb-bad');
-            fb.textContent = good ? '\u2714' : '\u2718';
-            q.parentNode.insertBefore(fb, q.nextSibling);
+            if (isQuestionCorrect(q)) ok++;
           });
-          resultBox.textContent = 'Verifica\u00E7\u00E3o pr\u00E9via: ' + ok + ' de ' + qs.length + ' corretas at\u00E9 agora. Voc\u00EA ainda pode editar antes de enviar.';
+          resultBox.textContent = 'Voc\u00EA acertou ' + ok + ' de ' + qs.length + ' at\u00E9 agora. Revise antes de enviar.';
           resultBox.hidden = false;
           saveActivityState(lessonCode, id, { done: false, checked: true });
-          saveDraftState(lessonCode, id, {
+          var checkDraft = {
             vals: Array.prototype.map.call(qs, getVal),
             checks: Array.prototype.map.call(checks, function (c) { return c.checked; })
-          });
+          };
+          if (hasDraftContent(checkDraft)) {
+            saveDraftState(lessonCode, id, checkDraft);
+            if (draftNoteEl) draftNoteEl.hidden = false;
+          }
         });
       }
 
       function grade() {
-        // TODO(backend): correção no servidor; data-ans é exposto no protótipo.
+        // TODO(backend): correção no servidor na Fase 3.
         clearAllMarks();
         var ok = 0;
         qs.forEach(function (q) {
@@ -1938,9 +2495,19 @@
           q.classList.add(good ? 'q-ok' : 'q-bad');
           var fb = document.createElement('span');
           fb.className = 'fb ' + (good ? 'fb-ok' : 'fb-bad');
-          var show = q.getAttribute('data-show') || q.getAttribute('data-ans').split('|')[0];
-          var hint = q.getAttribute('data-hint');
-          fb.textContent = good ? '\u2714' : ('\u2718 ' + show + (hint ? ' \u2014 ' + hint : ''));
+          if (good) {
+            fb.textContent = '\u2714';
+          } else {
+            var show = q.getAttribute('data-show') || q.getAttribute('data-ans').split('|')[0];
+            var hint = q.getAttribute('data-hint');
+            fb.appendChild(document.createTextNode('\u2718 ' + show));
+            if (hint) {
+              fb.appendChild(document.createTextNode(' \u2014 '));
+              var hintSpan = el('span', null, hint);
+              hintSpan.setAttribute('lang', 'pt-BR');
+              fb.appendChild(hintSpan);
+            }
+          }
           q.parentNode.insertBefore(fb, q.nextSibling);
         });
         resultBox.textContent = 'Resultado: ' + ok + ' de ' + qs.length + ' acertos. As respostas corretas aparecem ao lado das marcadas com \u2718.';
@@ -2015,6 +2582,7 @@
         if (draft) {
           qs.forEach(function (q, i) { setVal(q, (draft.vals && draft.vals[i]) || ''); });
           checks.forEach(function (c, i) { c.checked = !!(draft.checks && draft.checks[i]); });
+          if (draftNoteEl) draftNoteEl.hidden = !hasDraftContent(draft);
         }
         syncCharCounters();
         refreshPracticeSubmitState();
@@ -2097,50 +2665,25 @@
             checks: checksSnapshot,
             submittedAt: new Date().toISOString()
           };
-          var okCount = finish(state);
-          if (mode === 'graded') {
-            state.score = okCount;
-            state.total = qs.length;
-          }
+          finish(state);
           saveActivityState(lessonCode, id, state);
           updateProgressUI();
         });
       });
 
-      panelHandlers.push({ id: id, mode: mode, qs: qs, card: card, sync: syncPanel });
+      panelHandlers.push({
+        id: id,
+        mode: mode,
+        qs: qs,
+        card: card,
+        sync: syncPanel,
+        isDone: function () { return done; }
+      });
     });
 
     function syncAll() {
       panelHandlers.forEach(function (h) { h.sync(); });
       updateProgressUI();
-    }
-
-    if (resetBtn) {
-      resetBtn.addEventListener('click', function () {
-        uiConfirm('Apagar todas as respostas e rascunhos salvos desta li\u00E7\u00E3o (modo de teste)?').then(function (confirmed) {
-          if (!confirmed) return;
-          stopSpeech();
-          stopActiveRecording();
-          var draftPrefix = getDraftPrefix(lessonCode);
-          var visitedKey = getVisitedKey(lessonCode);
-          dbStudentResetLesson(lessonCode);
-          try {
-            Object.keys(localStorage).forEach(function (k) {
-              if (draftPrefix && k.indexOf(draftPrefix) === 0) {
-                localStorage.removeItem(k);
-              }
-            });
-            if (visitedKey) localStorage.removeItem(visitedKey);
-          } catch (e) {}
-          panelHandlers.forEach(function (h) {
-            h.card.classList.remove('open');
-          });
-          filterSkill('all');
-          syncAll();
-          handleSupportMaterialFirstVisit(lessonCode);
-          window.scrollTo(0, 0);
-        });
-      });
     }
 
     filterSkill('all');
@@ -2163,10 +2706,9 @@
   var revealedPin = null;   // { code, pin } — só em memória, some ao sair da página do aluno
 
   /* ---------- Apuração de notas e progresso do aluno ---------- */
+  // Sempre recalcula a partir de vals e do gabarito; nunca confia em score/total salvos.
   function computeSavedGradedScore(lessonCode, activityId, savedState) {
-    if (typeof savedState.score === 'number' && typeof savedState.total === 'number') {
-      return { score: savedState.score, total: savedState.total };
-    }
+    if (!savedState) return { score: 0, total: 0 };
     var ctrl = lessonControllers[lessonCode];
     if (!ctrl) return { score: 0, total: 0 };
     var handler = null;
@@ -2257,9 +2799,15 @@
     if (infoEl) infoEl.textContent = q ? ('Exibindo ' + filtered.length + ' de ' + all.length + ' aluno(s).') : '';
     listEl.innerHTML = '';
     if (filtered.length === 0) {
-      listEl.appendChild(el('li', 'teacher-empty-msg', all.length === 0
-        ? 'Nenhum aluno cadastrado ainda. Use o formul\u00E1rio acima para cadastrar o primeiro.'
-        : 'Nenhum aluno encontrado para "' + rawQ + '".'));
+      if (all.length === 0) {
+        var emptyLi = el('li', 'teacher-empty-msg', 'Nenhum aluno cadastrado ainda. ');
+        var newLink = el('a', 'form-msg-link', 'Cadastrar novo aluno \u2192');
+        newLink.href = '#/professor/cadastrar';
+        emptyLi.appendChild(newLink);
+        listEl.appendChild(emptyLi);
+      } else {
+        listEl.appendChild(el('li', 'teacher-empty-msg', 'Nenhum aluno encontrado para "' + rawQ + '".'));
+      }
       return;
     }
     var lastLetter = '';
@@ -2283,6 +2831,11 @@
       a.appendChild(main);
       var side = el('span', 'student-row-side');
       var track = el('span', 'mini-track');
+      track.setAttribute('role', 'progressbar');
+      track.setAttribute('aria-valuemin', '0');
+      track.setAttribute('aria-valuemax', '100');
+      track.setAttribute('aria-valuenow', String(pct));
+      track.setAttribute('aria-label', 'Progresso de ' + s.name);
       var fill = el('span', 'mini-fill');
       fill.style.width = pct + '%';
       track.appendChild(fill);
@@ -2455,6 +3008,11 @@
       var row = el('div', 'skill-bar-row');
       row.appendChild(el('span', null, SKILL_LABELS[sk]));
       var track = el('span', 'mini-track');
+      track.setAttribute('role', 'progressbar');
+      track.setAttribute('aria-valuemin', '0');
+      track.setAttribute('aria-valuemax', '100');
+      track.setAttribute('aria-valuenow', String(pct || 0));
+      track.setAttribute('aria-label', 'Desempenho em ' + SKILL_LABELS[sk]);
       var fill = el('span', 'mini-fill');
       fill.style.width = (pct || 0) + '%';
       track.appendChild(fill);
@@ -2606,6 +3164,39 @@
     });
     box.appendChild(grid);
 
+    // Reinício completo do assunto pelo professor (arquiva tentativas no histórico)
+    var resetBar = el('div', 'teacher-feedback-actions mb-14');
+    var resetLessonBtn = el('button', 'btn-action btn-secondary btn-inline', 'Reiniciar este assunto do aluno');
+    resetLessonBtn.type = 'button';
+    var resetMsg = el('span', 'feedback-saved-msg');
+    resetMsg.setAttribute('role', 'status');
+    resetBar.appendChild(resetLessonBtn);
+    resetBar.appendChild(resetMsg);
+    box.appendChild(resetBar);
+
+    resetLessonBtn.addEventListener('click', function () {
+      uiConfirm(
+        'Reiniciar o assunto ' + lc + ' de ' + s.name +
+        '? Todas as respostas e notas atuais deste assunto ser\u00E3o arquivadas no hist\u00F3rico e o aluno poder\u00E1 responder novamente.'
+      ).then(function (ok) {
+        if (!ok) return;
+        resetLessonBtn.disabled = true;
+        resetMsg.textContent = 'Reiniciando\u2026';
+        dbTeacherResetStudentLesson(code, lc).then(function () {
+          renderStudentLesson(code, lc, false);
+          uiAlert('Assunto ' + lc + ' reiniciado para ' + s.name + '. As respostas anteriores foram arquivadas no hist\u00F3rico.');
+        }, function (err) {
+          if (errorHas(err, 'SESSAO_INVALIDA')) {
+            pauseForExpiredSession(false);
+            return;
+          }
+          resetLessonBtn.disabled = false;
+          resetMsg.textContent = '';
+          uiAlert('N\u00E3o foi poss\u00EDvel reiniciar o assunto. ' + friendlyDbError(err));
+        });
+      });
+    });
+
     // Filtro por habilidade + "só pendentes"
     var bar = el('div', 'filter-row');
     bar.setAttribute('role', 'toolbar');
@@ -2694,6 +3285,9 @@
     det.id = 'rev-' + code + '-' + item.id;
     det.appendChild(el('summary', null, 'Ver respostas e corrigir'));
     var inner = el('div', 'review-body');
+    if (item.mode === 'graded') {
+      inner.appendChild(el('p', 'ex-instr', 'Usou a verifica\u00E7\u00E3o pr\u00E9via: ' + (st.checked ? 'sim' : 'n\u00E3o')));
+    }
     inner.appendChild(buildAnswersView(item));
     inner.appendChild(buildCorrectionForm(code, item));
     det.appendChild(inner);
@@ -2828,16 +3422,34 @@
         }
       }
       if (item.mode === 'practice') review.teacherConfirmed = true;
-      dbTeacherReview(code, item.lesson, item.id, review);
+      var setReviewFeedbackMsg = function (text, stateCls) {
+        var d = document.getElementById('rev-' + uid);
+        if (!d) return;
+        var m = d.querySelector('.feedback-saved-msg');
+        if (!m) return;
+        m.textContent = text;
+        m.className = 'feedback-saved-msg' + (stateCls ? ' ' + stateCls : '');
+      };
+      var reviewPromise = dbTeacherReview(code, item.lesson, item.id, review, function () {
+        setReviewFeedbackMsg('Sem conex\u00E3o \u2014 ser\u00E1 enviada automaticamente', 'is-offline');
+      });
       renderStudentLesson(code, item.lesson, true);
       var d = document.getElementById('rev-' + uid);
       if (d) {
         d.open = true;
         var lessonDet = d.parentNode.closest('details.support-material');
         if (lessonDet) lessonDet.open = true;
-        var m = d.querySelector('.feedback-saved-msg');
-        if (m) m.textContent = 'Corre\u00E7\u00E3o salva!';
       }
+      if ((window.navigator && window.navigator.onLine === false) || outboxPaused || syncIssue !== '') {
+        setReviewFeedbackMsg('Sem conex\u00E3o \u2014 ser\u00E1 enviada automaticamente', 'is-offline');
+      } else {
+        setReviewFeedbackMsg('Salvando\u2026', 'is-saving');
+      }
+      reviewPromise.then(function () {
+        setReviewFeedbackMsg('Corre\u00E7\u00E3o salva!', '');
+      }, function () {
+        setReviewFeedbackMsg('', '');
+      });
     });
 
     reopenBtn.addEventListener('click', function () {
@@ -2851,8 +3463,37 @@
   }
 
   /* ---------- Cadastro de aluno, busca e Minha conta ---------- */
+  function setRefreshButtonsBusy(busy) {
+    document.querySelectorAll('.teacher-refresh-btn').forEach(function (b) {
+      b.disabled = busy;
+      b.innerHTML = '';
+      var ico = el('span', null, '\u21BB ');
+      ico.setAttribute('aria-hidden', 'true');
+      b.appendChild(ico);
+      b.appendChild(document.createTextNode(busy ? 'Atualizando\u2026' : 'Atualizar'));
+    });
+  }
+
   function initTeacherArea() {
     document.addEventListener('click', function (e) {
+      var refBtn = e.target.closest ? e.target.closest('.teacher-refresh-btn') : null;
+      if (refBtn) {
+        if (!hasTeacherSession()) return;
+        setRefreshButtonsBusy(true);
+        flushOutbox();
+        dbRefresh(0).then(function () {
+          var cur = normalizeHash(window.location.hash);
+          if (isTeacherRoute(cur)) {
+            updateGlobalHeader(cur);
+            renderTeacherPage(cur);
+          }
+        }).then(function () {
+          setRefreshButtonsBusy(false);
+        }, function () {
+          setRefreshButtonsBusy(false);
+        });
+        return;
+      }
       var blk = e.target.closest ? e.target.closest('[data-teacher-href]') : null;
       if (blk && !blk.disabled) window.location.hash = blk.getAttribute('data-teacher-href');
     });
@@ -2990,10 +3631,11 @@
 
   /* ==================== 7. AUTENTICAÇÃO & ROTEAMENTO SPA POR HASH ==================== */
   /* ---------- Telas de login, cadastro de professor, recuperação e saída ---------- */
-  function showAuthMsg(id, text) {
+  function showAuthMsg(id, text, isError) {
     var box = document.getElementById(id);
     if (!box) return;
     box.textContent = text;
+    box.className = 'login-status' + (text ? (isError ? ' is-error' : ' is-info') : '');
     box.hidden = !text;
   }
   function resetAuthPage(route) {
@@ -3028,33 +3670,80 @@
     chk.focus();
   }
 
+  // Antes de autenticar (login, cadastro ou recuperação):
+  //  - se ainda há sessão ativa e outbox não vazio, exige a mesma confirmação de logoutAll();
+  //  - se a sessão expirou com outbox pausado: retoma se for o mesmo usuário, ou pergunta antes de descartar se for outro.
+  function prepareAuthSwitch(targetOwner) {
+    readOutbox();
+    if (DB.session && DB.session.token) {
+      if (!outbox.length) {
+        dbLogout();
+        return Promise.resolve(true);
+      }
+      return uiConfirm('Ainda h\u00E1 ' + outbox.length + ' altera\u00E7\u00E3o(\u00F5es) n\u00E3o enviada(s) ao servidor. Se sair agora, elas ser\u00E3o perdidas. Sair mesmo assim?')
+        .then(function (ok) {
+          if (!ok) return false;
+          dbLogout();
+          return true;
+        });
+    }
+    if (outbox.length > 0) {
+      var prevOwner = getOutboxOwner();
+      if (targetOwner && sameOwner(prevOwner, targetOwner)) {
+        return Promise.resolve(true);
+      }
+      return uiConfirm('H\u00E1 ' + outbox.length + ' altera\u00E7\u00E3o(\u00F5es) pendente(s) do usu\u00E1rio anterior (' + formatOwner(prevOwner) + '). Deseja descartar essas pend\u00EAncias?')
+        .then(function (ok) {
+          if (!ok) return false;
+          clearOutbox();
+          updateSyncStatus();
+          return true;
+        });
+    }
+    return Promise.resolve(true);
+  }
+
   function initAuthPages() {
     var su = document.getElementById('signup-form');
     if (su) su.addEventListener('submit', function (e) {
       e.preventDefault();
+      var inviteEl = document.getElementById('signup-invite');
+      var invite = inviteEl ? inviteEl.value.trim() : '';
+      if (!invite) {
+        showAuthMsg('signup-status', 'Informe o c\u00F3digo de convite.', true);
+        if (inviteEl) inviteEl.focus();
+        return;
+      }
+      if (invite.length > 30) {
+        showAuthMsg('signup-status', 'O c\u00F3digo de convite informado \u00E9 longo demais.', true);
+        if (inviteEl) inviteEl.focus();
+        return;
+      }
       var nameCheck = validateNameInput(document.getElementById('signup-name').value, 'Informe seu nome completo.');
-      if (nameCheck.error) return showAuthMsg('signup-status', nameCheck.error);
+      if (nameCheck.error) return showAuthMsg('signup-status', nameCheck.error, true);
       var emailCheck = validateEmailInput(document.getElementById('signup-email').value, false);
-      if (emailCheck.error) return showAuthMsg('signup-status', emailCheck.error);
+      if (emailCheck.error) return showAuthMsg('signup-status', emailCheck.error, true);
       var p1 = document.getElementById('signup-password').value;
       var p2 = document.getElementById('signup-password2').value;
       var pwdErr = validatePasswordInput(p1, true, 'Informe uma senha.');
-      if (pwdErr) return showAuthMsg('signup-status', pwdErr);
+      if (pwdErr) return showAuthMsg('signup-status', pwdErr, true);
       var pwd2Err = validatePasswordInput(p2, false, 'Confirme sua senha.');
-      if (pwd2Err) return showAuthMsg('signup-status', pwd2Err);
-      if (p1 !== p2) return showAuthMsg('signup-status', 'As senhas n\u00E3o coincidem.');
+      if (pwd2Err) return showAuthMsg('signup-status', pwd2Err, true);
+      if (p1 !== p2) return showAuthMsg('signup-status', 'As senhas n\u00E3o coincidem.', true);
       var btn = su.querySelector('button[type="submit"]');
       btn.disabled = true;
-      showAuthMsg('signup-status', 'Criando conta...');
-      if (DB.session) dbLogout();
-      dbTeacherSignup(nameCheck.value, emailCheck.value, p1).then(function (recoveryKey) {
-        showAuthMsg('signup-status', '');
-        resetPasswordTogglesIn(su);
-        showRecoveryResult(su, document.getElementById('signup-result'), recoveryKey,
-          'Conta criada! Esta \u00E9 a sua chave de recupera\u00E7\u00E3o, para usar se esquecer a senha.');
-      }, function (err) {
-        showAuthMsg('signup-status', friendlyDbError(err));
-      }).then(function () { btn.disabled = false; });
+      prepareAuthSwitch({ role: 'teacher', email: emailCheck.value }).then(function (proceed) {
+        if (!proceed) { btn.disabled = false; return; }
+        showAuthMsg('signup-status', 'Criando conta...', false);
+        return dbTeacherSignup(nameCheck.value, emailCheck.value, p1, invite).then(function (recoveryKey) {
+          showAuthMsg('signup-status', '');
+          resetPasswordTogglesIn(su);
+          showRecoveryResult(su, document.getElementById('signup-result'), recoveryKey,
+            'Conta criada! Esta \u00E9 a sua chave de recupera\u00E7\u00E3o, para usar se esquecer a senha.');
+        }, function (err) {
+          showAuthMsg('signup-status', friendlyDbError(err), true);
+        }).then(function () { btn.disabled = false; });
+      });
     });
 
     var rp = document.getElementById('reset-password-form');
@@ -3062,32 +3751,35 @@
       e.preventDefault();
       var emailCheck = validateEmailInput(document.getElementById('reset-email').value, false);
       var key = document.getElementById('reset-key').value.trim();
-      if (!emailCheck.value || !key) return showAuthMsg('reset-status', 'Informe o e-mail e a chave de recupera\u00E7\u00E3o.');
-      if (emailCheck.error) return showAuthMsg('reset-status', emailCheck.error);
-      if (key.length > 30) return showAuthMsg('reset-status', 'A chave de recupera\u00E7\u00E3o informada \u00E9 longa demais.');
+      if (!emailCheck.value || !key) return showAuthMsg('reset-status', 'Informe o e-mail e a chave de recupera\u00E7\u00E3o.', true);
+      if (emailCheck.error) return showAuthMsg('reset-status', emailCheck.error, true);
+      if (key.length > 30) return showAuthMsg('reset-status', 'A chave de recupera\u00E7\u00E3o informada \u00E9 longa demais.', true);
       var p1 = document.getElementById('reset-new-password').value;
       var p2 = document.getElementById('reset-new-password2').value;
       var pwdErr = validatePasswordInput(p1, true, 'Informe a nova senha.');
-      if (pwdErr) return showAuthMsg('reset-status', pwdErr);
+      if (pwdErr) return showAuthMsg('reset-status', pwdErr, true);
       var pwd2Err = validatePasswordInput(p2, false, 'Confirme a nova senha.');
-      if (pwd2Err) return showAuthMsg('reset-status', pwd2Err);
-      if (p1 !== p2) return showAuthMsg('reset-status', 'As senhas n\u00E3o coincidem.');
+      if (pwd2Err) return showAuthMsg('reset-status', pwd2Err, true);
+      if (p1 !== p2) return showAuthMsg('reset-status', 'As senhas n\u00E3o coincidem.', true);
       var btn = rp.querySelector('button[type="submit"]');
       btn.disabled = true;
-      showAuthMsg('reset-status', 'Redefinindo...');
-      if (DB.session) dbLogout();
-      dbTeacherResetPassword(emailCheck.value, key, p1).then(function (newKey) {
-        showAuthMsg('reset-status', '');
-        resetPasswordTogglesIn(rp);
-        showRecoveryResult(rp, document.getElementById('reset-result'), newKey,
-          'Senha redefinida! A chave antiga deixou de valer. Esta \u00E9 a sua NOVA chave de recupera\u00E7\u00E3o.');
-      }, function (err) {
-        showAuthMsg('reset-status', friendlyDbError(err));
-      }).then(function () { btn.disabled = false; });
+      prepareAuthSwitch({ role: 'teacher', email: emailCheck.value }).then(function (proceed) {
+        if (!proceed) { btn.disabled = false; return; }
+        showAuthMsg('reset-status', 'Redefinindo...', false);
+        return dbTeacherResetPassword(emailCheck.value, key, p1).then(function (newKey) {
+          showAuthMsg('reset-status', '');
+          resetPasswordTogglesIn(rp);
+          showRecoveryResult(rp, document.getElementById('reset-result'), newKey,
+            'Senha redefinida! A chave antiga deixou de valer. Esta \u00E9 a sua NOVA chave de recupera\u00E7\u00E3o.');
+        }, function (err) {
+          showAuthMsg('reset-status', friendlyDbError(err), true);
+        }).then(function () { btn.disabled = false; });
+      });
     });
   }
 
   function logoutAll() {
+    readOutbox();
     var go = outbox.length
       ? uiConfirm('Ainda h\u00E1 ' + outbox.length + ' altera\u00E7\u00E3o(\u00F5es) n\u00E3o enviada(s) ao servidor. Se sair agora, elas ser\u00E3o perdidas. Sair mesmo assim?')
       : Promise.resolve(true);
@@ -3123,40 +3815,46 @@
         event.preventDefault();
         var studentStatus = document.getElementById('student-login-status');
         var studentBtn = studentForm.querySelector('button[type="submit"]');
-        var showStudentMsg = function (text) {
+        var showStudentMsg = function (text, isError) {
           if (!studentStatus) return;
           studentStatus.textContent = text;
+          studentStatus.className = 'login-status' + (text ? (isError ? ' is-error' : ' is-info') : '');
           studentStatus.hidden = !text;
         };
         var code = studentInput ? studentInput.value.trim().toUpperCase() : '';
         if (!code) {
-          showStudentMsg('Informe o c\u00F3digo do aluno.');
+          showStudentMsg('Informe o c\u00F3digo do aluno.', true);
           if (studentInput) studentInput.focus();
           return;
         }
         var pinInput = document.getElementById('student-pin');
         var pin = pinInput ? pinInput.value.trim() : '';
         if (!/^\d{6}$/.test(pin)) {
-          showStudentMsg('O PIN tem 6 n\u00FAmeros.');
+          showStudentMsg('O PIN tem 6 n\u00FAmeros.', true);
           if (pinInput) pinInput.focus();
           return;
         }
         if (studentBtn) studentBtn.disabled = true;
-        showStudentMsg('Entrando...');
-        if (DB.session) dbLogout();
-        dbStudentLogin(code, pin).then(function () {
-          if (pinInput) pinInput.value = '';
-          showStudentMsg('');
-          lastSyncedStudentCode = code;
-          Object.keys(lessonControllers).forEach(function (lc) {
-            lessonControllers[lc].sync();
+        prepareAuthSwitch({ role: 'student', code: code }).then(function (proceed) {
+          if (!proceed) {
+            if (studentBtn) studentBtn.disabled = false;
+            return;
+          }
+          showStudentMsg('Entrando...', false);
+          return dbStudentLogin(code, pin).then(function () {
+            if (pinInput) pinInput.value = '';
+            showStudentMsg('');
+            lastSyncedStudentCode = code;
+            Object.keys(lessonControllers).forEach(function (lc) {
+              lessonControllers[lc].sync();
+            });
+            window.location.hash = '#/unidades';
+          }, function (err) {
+            if (pinInput) pinInput.value = '';
+            showStudentMsg(friendlyDbError(err), true);
+          }).then(function () {
+            if (studentBtn) studentBtn.disabled = false;
           });
-          window.location.hash = '#/unidades';
-        }, function (err) {
-          if (pinInput) pinInput.value = '';
-          showStudentMsg(friendlyDbError(err));
-        }).then(function () {
-          if (studentBtn) studentBtn.disabled = false;
         });
       });
     }
@@ -3168,41 +3866,54 @@
         var emailRaw = teacherEmailInput ? teacherEmailInput.value : '';
         var pass = teacherPassInput ? teacherPassInput.value : '';
         var teacherBtn = teacherForm.querySelector('button[type="submit"]');
-        var showTeacherMsg = function (text) {
+        var showTeacherMsg = function (text, isError) {
           if (!teacherStatus) return;
           teacherStatus.textContent = text;
+          teacherStatus.className = 'login-status' + (text ? (isError ? ' is-error' : ' is-info') : '');
           teacherStatus.hidden = !text;
         };
-        if (!emailRaw.trim() || !pass) { showTeacherMsg('Informe e-mail e senha.'); return; }
+        if (!emailRaw.trim() || !pass) { showTeacherMsg('Informe e-mail e senha.', true); return; }
         var emailCheck = validateEmailInput(emailRaw, false);
-        if (emailCheck.error) { showTeacherMsg(emailCheck.error); return; }
+        if (emailCheck.error) { showTeacherMsg(emailCheck.error, true); return; }
         var pwdErr = validatePasswordInput(pass, false, 'Informe e-mail e senha.');
-        if (pwdErr) { showTeacherMsg(pwdErr); return; }
+        if (pwdErr) { showTeacherMsg(pwdErr, true); return; }
         var email = emailCheck.value;
         if (teacherBtn) teacherBtn.disabled = true;
-        showTeacherMsg('Entrando...');
-        if (DB.session) dbLogout();
-        dbTeacherLogin(email, pass).then(function () {
-          showTeacherMsg('');
-          lastSyncedStudentCode = '';
-          if (teacherPassInput) teacherPassInput.value = '';
-          resetPasswordTogglesIn(teacherForm);
-          window.location.hash = '#/professor';
-        }, function (err) {
-          showTeacherMsg(friendlyDbError(err));
-        }).then(function () {
-          if (teacherBtn) teacherBtn.disabled = false;
+        prepareAuthSwitch({ role: 'teacher', email: email }).then(function (proceed) {
+          if (!proceed) {
+            if (teacherBtn) teacherBtn.disabled = false;
+            return;
+          }
+          showTeacherMsg('Entrando...', false);
+          return dbTeacherLogin(email, pass).then(function () {
+            showTeacherMsg('');
+            lastSyncedStudentCode = '';
+            if (teacherPassInput) teacherPassInput.value = '';
+            resetPasswordTogglesIn(teacherForm);
+            window.location.hash = '#/professor';
+          }, function (err) {
+            showTeacherMsg(friendlyDbError(err), true);
+          }).then(function () {
+            if (teacherBtn) teacherBtn.disabled = false;
+          });
         });
       });
     }
 
-    var unit1Btn = document.getElementById('box-u1');
-    if (unit1Btn) {
-      unit1Btn.addEventListener('click', function () {
-        if (unit1Btn.classList.contains('locked') || unit1Btn.classList.contains('soon')) return;
-        window.location.hash = '#/assuntos';
+    UNITS_META.forEach(function (uMeta) {
+      var uBtn = document.getElementById(uMeta.btnId);
+      if (!uBtn) return;
+      uBtn.addEventListener('click', function () {
+        if (uBtn.classList.contains('locked')) return;
+        if (uBtn.classList.contains('soon')) {
+          uiAlert('A Unidade ' + uMeta.num + ' est\u00E1 em prepara\u00E7\u00E3o e ser\u00E1 liberada em breve.');
+          return;
+        }
+        if (uMeta.num === 1) {
+          window.location.hash = '#/assuntos';
+        }
       });
-    }
+    });
 
     var navMap = {
       'box-1a': '#/licao/1A',
@@ -3349,7 +4060,6 @@
     updateGlobalHeader(canonical);
     updateBreadcrumb(canonical);
     updateUnitsAndAssuntosProgress();
-    applyDebugVisibility();
 
     // O PIN revelado só fica visível enquanto o professor estiver na página daquele aluno
     if (revealedPin && canonical !== studentBase(revealedPin.code)) revealedPin = null;
@@ -3415,7 +4125,6 @@
   populateSelectOptions();
   initVisualFigures();
   syncSlowButtons();
-  applyDebugVisibility();
 
   if (!ttsOk) {
     document.querySelectorAll('.tts-note').forEach(function (n) { n.hidden = false; });
@@ -3447,6 +4156,45 @@
     if (studentInput && getStudentCode()) studentInput.value = getStudentCode();
     updateSyncStatus();
     window.addEventListener('hashchange', handleRoute);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible' || !initialRouteHandled) return;
+      flushOutbox();
+      var cur = normalizeHash(window.location.hash);
+      if (hasTeacherSession()) {
+        dbRefresh(10000).then(function (changed) {
+          if (changed && normalizeHash(window.location.hash) === cur && isTeacherRoute(cur)) {
+            updateGlobalHeader(cur);
+            renderTeacherPage(cur);
+          }
+        });
+      } else if (hasStudentSession()) {
+        dbRefresh(30000).then(function (changed) {
+          if (!changed) return;
+          var nowRoute = normalizeHash(window.location.hash);
+          if (nowRoute.indexOf('#/licao/') === 0) {
+            var lc = nowRoute.slice('#/licao/'.length);
+            var ctrl = lessonControllers[lc];
+            if (ctrl) {
+              ctrl.panelHandlers.forEach(function (h) {
+                var st = loadActivityState(lc, h.id);
+                if (Boolean(st && st.done) !== h.isDone()) h.sync();
+              });
+              ctrl.updateProgress();
+            }
+          } else {
+            Object.keys(lessonControllers).forEach(function (lc2) {
+              lessonControllers[lc2].sync();
+            });
+            updateUnitsAndAssuntosProgress();
+          }
+        });
+      }
+    });
     handleRoute();
+    if (pendingBootNotice) {
+      var notice = pendingBootNotice;
+      pendingBootNotice = '';
+      uiAlert(notice);
+    }
   });
 })();
