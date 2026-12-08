@@ -12,8 +12,20 @@ img/
 │   └── sunrise-club-team.webp
 ├── 1B/
 │   └── sunrise-club-map.webp
-└── 1C/
-    └── room-12-objects.webp
+├── 1C/
+│   └── room-12-objects.webp
+├── 2A/
+│   └── lost-and-found-desk.webp
+├── 2B/
+│   └── club-art-gallery.webp
+├── 2C/
+│   └── road-trip-signs.webp
+├── 3A/
+│   └── sunrise-habits.webp
+├── 3B/
+│   └── career-night.webp
+└── 3C/
+    └── sunrise-cafe.webp
 ```
 
 ## Como usar no HTML

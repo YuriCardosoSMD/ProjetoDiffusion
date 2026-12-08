@@ -586,6 +586,35 @@ summary:focus-visible {
   font-weight: bold;
 }
 
+.dev-tools-bar {
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius);
+  background-color: var(--color-surface-alt);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dev-tools-label {
+  font-size: 13px;
+  font-weight: bold;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.dev-tools-select {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
 
 /* ==================== 6. LIÇÕES, ATIVIDADES & DIÁLOGO MODAL ==================== */
 .mb-14 {
@@ -2414,6 +2443,11 @@ button.btn-action:disabled {
   }
 
   .compass input {
+    width: 100%;
+  }
+
+  .dev-tools-bar .btn-action,
+  .dev-tools-select {
     width: 100%;
   }
 }

@@ -21,6 +21,7 @@
   var SESSION_KEY = 'diffusion_v2_db_session';
   var OUTBOX_KEY = 'diffusion_v2_db_outbox';
   var CACHE_KEY = 'diffusion_v2_db_cache';
+  var DEV_COMPLETED_UNITS_KEY = 'diffusion_v2_dev_completed_units';
   var TEACHER_REVIEW_FIELDS = ['feedback', 'teacherScore', 'teacherConfirmed', 'reviewedAt'];
 
   var NAME_MIN_LEN = 2;
@@ -33,14 +34,14 @@
   var OPEN_ANSWER_MAX_LEN = 10000;
   var FEEDBACK_MAX_LEN = 3000;
 
-  var LESSON_ORDER = ['1A', '1B', '1C'];
+  var LESSON_ORDER = ['1A', '1B', '1C', '2A', '2B', '2C', '3A', '3B', '3C'];
   var SKILL_LABELS = { reading: 'Reading', writing: 'Writing', speaking: 'Speaking', listening: 'Listening' };
   var MODE_LABELS = { graded: 'Avaliada', open: 'Produ\u00E7\u00E3o escrita', practice: 'Pr\u00E1tica em aula' };
 
   var UNITS_META = [
     { num: 1, btnId: 'box-u1', lessons: ['1A', '1B', '1C'] },
-    { num: 2, btnId: 'box-u2', lessons: [] },
-    { num: 3, btnId: 'box-u3', lessons: [] },
+    { num: 2, btnId: 'box-u2', lessons: ['2A', '2B', '2C'] },
+    { num: 3, btnId: 'box-u3', lessons: ['3A', '3B', '3C'] },
     { num: 4, btnId: 'box-u4', lessons: [] },
     { num: 5, btnId: 'box-u5', lessons: [] },
     { num: 6, btnId: 'box-u6', lessons: [] }
@@ -104,6 +105,102 @@
       ['ou', '/o\u028A/ (O, phone)'],
       ['u', '/u/ (Q, boot)'],
       ['ar', '/\u0251r/ (R, car)']
+    ],
+    'articles-2a': ['a', 'an'],
+    'demonstratives-2a': ['this', 'that', 'these', 'those'],
+    'objects-2a': [
+      'calendar', 'cell phone', 'change purse', 'credit card', 'dictionary',
+      'glasses', 'headphones', 'ID card', 'key', 'lamp', 'laptop', 'magazine',
+      'newspaper', 'pen', 'pencil', 'photo', 'printer', 'receipt', 'scissors',
+      'stamp', 'sunglasses', 'ticket', 'tissue', 'umbrella', 'wallet', 'watch'
+    ],
+    'plurals-sound-2a': [
+      ['no', 'Sem s\u00EDlaba extra (/s/ ou /z/)'],
+      ['iz', 'Com s\u00EDlaba extra (/\u026Az/)']
+    ],
+    'th-sounds-2a': [
+      ['voiced', '/\u00F0/ (mother \u2014 this, that)'],
+      ['voiceless', '/\u03B8/ (thumb \u2014 three, thanks)']
+    ],
+    'colors-2b': ['black', 'blue', 'brown', 'gray', 'green', 'orange', 'pink', 'red', 'white', 'yellow'],
+    'adj-opposites-2b': [
+      'bad', 'big', 'cheap', 'clean', 'cold', 'dangerous', 'difficult', 'dirty',
+      'easy', 'empty', 'expensive', 'far', 'fast', 'full', 'good', 'high', 'hot',
+      'long', 'low', 'near', 'new', 'old', 'poor', 'rich', 'right', 'safe',
+      'short', 'slow', 'small', 'strong', 'weak', 'wrong'
+    ],
+    'vowels-2b': [
+      ['i1', '/\u026A/ (big, rich)'],
+      ['i2', '/i/ (cheap, jeans)'],
+      ['a', '/\u0251/ (hot, watch)'],
+      ['o', '/\u0254/ (long, small)'],
+      ['u1', '/\u028A/ (good, book)'],
+      ['u2', '/u/ (blue, shoes)']
+    ],
+    'feelings-2c': ['angry', 'bored', 'cold', 'happy', 'hot', 'hungry', 'sad', 'stressed', 'thirsty', 'tired', 'worried'],
+    'signs-2c': [
+      'Be careful.', 'Be quiet.', 'Cross the road now.', "Don't eat or drink here.",
+      "Don't park here.", "Don't smoke here.", "Don't take photos.", "Don't turn right.",
+      'Slow down.', 'Stop here.', 'Turn left.', 'Turn off your cell phone.'
+    ],
+    'places-2c': ['in the van', 'at the caf\u00E9', 'at the hotel', 'at the park'],
+    'vowels-2c': [
+      ['ae', '/\u00E6/ (cat \u2014 angry, happy)'],
+      ['uh', '/\u028C/ (up \u2014 hungry, Monday)']
+    ],
+    'verbs-3a': [
+      'cook', 'do', 'drink', 'eat', 'go', 'have', 'like', 'listen',
+      'live', 'play', 'read', 'say', 'speak', 'study', 'take', 'want', 'watch', 'wear', 'work'
+    ],
+    'aux-3a': ['do', "don't", 'does', "doesn't"],
+    's-sound-3a': [
+      ['s', '/s/ (works, likes)'],
+      ['z', '/z/ (lives, plays)'],
+      ['iz', '/\u026Az/ (watches, finishes)']
+    ],
+    'same-diff-3a': [
+      ['S', 'S (mesmo som voc\u00E1lico)'],
+      ['D', 'D (som diferente)']
+    ],
+    'jobs-3b': [
+      'accountant', 'actor', 'administrative assistant', 'architect', 'chef',
+      'construction worker', 'dentist', 'doctor', 'engineer', 'factory worker',
+      'flight attendant', 'hair stylist', 'journalist', 'lawyer', 'manager',
+      'model', 'musician', 'nurse', 'pharmacist', 'pilot', 'police officer',
+      'receptionist', 'salesperson', 'soccer player', 'soldier', 'taxi driver',
+      'teacher', 'veterinarian', 'waiter'
+    ],
+    'work-prep-3b': ['a', 'an', 'for', 'in', 'at'],
+    'aux-be-3b': ['do', 'does', 'is', 'are'],
+    'er-or-3b': ['-er', '-or'],
+    'qwords-3c': [
+      'What', 'What kind of', 'Which', 'Who', 'Where',
+      'When', 'Why', 'How', 'How old', 'How many', 'How much'
+    ],
+    'connectors-3c': ['and', 'but', 'or'],
+    'interest-3c': [
+      'Me too.',
+      'Really?',
+      'How interesting!',
+      'What about you?',
+      "That's not my thing."
+    ],
+    'cafe-3c': [
+      'Can I help you?',
+      'What would you like?',
+      'Can I have a latte, please?',
+      'Regular or large?',
+      'To have here or to go?',
+      'How much is that?'
+    ],
+    'qsound-3c': [
+      ['my', 'my (/a\u026A/)'],
+      ['rich', 'rich (/\u026A/)'],
+      ['you', 'you (/u/)'],
+      ['but', 'but (/\u028C/)'],
+      ['now', 'now (/a\u028A/)'],
+      ['ten', 'ten (/\u025B/)'],
+      ['there', 'there (/\u025Br/)']
     ]
   };
 
@@ -870,7 +967,7 @@
         var curRoute = normalizeHash(window.location.hash);
         if (isTeacherRoute(curRoute)) {
           renderTeacherPage(curRoute);
-        } else if (curRoute === '#/unidades' || curRoute === '#/assuntos') {
+        } else if (curRoute === '#/unidades' || curRoute === '#/assuntos' || curRoute.indexOf('#/assuntos/') === 0) {
           updateUnitsAndAssuntosProgress();
         } else if (curRoute.indexOf('#/licao/') === 0) {
           var lc = curRoute.slice('#/licao/'.length);
@@ -1416,10 +1513,15 @@
     } else if (canonicalRoute === '#/assuntos') {
       items.push({ label: 'Unidades', href: '#/unidades' });
       items.push({ label: 'Unidade 1', href: null });
+    } else if (canonicalRoute.indexOf('#/assuntos/') === 0) {
+      var assNum = parseInt(canonicalRoute.slice('#/assuntos/'.length), 10) || 2;
+      items.push({ label: 'Unidades', href: '#/unidades' });
+      items.push({ label: 'Unidade ' + assNum, href: null });
     } else if (canonicalRoute.indexOf('#/licao/') === 0) {
       var lc = canonicalRoute.slice('#/licao/'.length);
+      var unitNum = parseInt(lc, 10) || 1;
       items.push({ label: 'Unidades', href: '#/unidades' });
-      items.push({ label: 'Unidade 1', href: '#/assuntos' });
+      items.push({ label: 'Unidade ' + unitNum, href: unitNum === 1 ? '#/assuntos' : '#/assuntos/' + unitNum });
       items.push({ label: lc, href: null });
     }
 
@@ -2003,6 +2105,54 @@
     return { done: doneCount, total: ctrl.activityIds.length };
   }
 
+  function isDevTestEnv() {
+    var loc = window.location || {};
+    return loc.protocol === 'file:' || loc.hostname === 'localhost' || loc.hostname === '127.0.0.1';
+  }
+
+  function loadDevCompletedUnits() {
+    if (!isDevTestEnv()) return {};
+    var raw = readJsonKey(DEV_COMPLETED_UNITS_KEY, {});
+    return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+  }
+
+  function saveDevCompletedUnits(map) {
+    if (!isDevTestEnv()) return;
+    var clean = {};
+    Object.keys(map || {}).forEach(function (k) {
+      if (map[k]) clean[k] = true;
+    });
+    writeJsonKey(DEV_COMPLETED_UNITS_KEY, Object.keys(clean).length ? clean : null);
+  }
+
+  function isUnitDevCompletedFor(code, num) {
+    if (!isDevTestEnv() || !hasStudentSession() || !code || code !== getStudentCode()) return false;
+    var map = loadDevCompletedUnits();
+    return !!map[String(num)];
+  }
+
+  function isUnitDevCompleted(num) {
+    return isUnitDevCompletedFor(getStudentCode(), num);
+  }
+
+  function toggleDevUnitCompleted(num) {
+    if (!isDevTestEnv() || !hasStudentSession()) return false;
+    var key = String(num);
+    var map = loadDevCompletedUnits();
+    if (map[key]) {
+      delete map[key];
+    } else {
+      map[key] = true;
+    }
+    saveDevCompletedUnits(map);
+    return !!map[key];
+  }
+
+  function clearDevCompletedUnits() {
+    if (!isDevTestEnv()) return;
+    writeJsonKey(DEV_COMPLETED_UNITS_KEY, null);
+  }
+
   function getUnitsStatusFor(code) {
     var prevDone = true;
     return UNITS_META.map(function (u) {
@@ -2014,7 +2164,9 @@
         info.done += s.done;
         info.total += s.total;
       });
-      if (info.total > 0 && info.done >= info.total) {
+      var realDone = info.total > 0 && info.done >= info.total;
+      var devDone = isUnitDevCompletedFor(code, u.num);
+      if (realDone || devDone) {
         info.status = 'done';
       } else {
         info.status = info.done > 0 ? 'progress' : 'available';
@@ -2052,7 +2204,11 @@
   }
 
   function updateUnitsAndAssuntosProgress() {
-    var subjectMap = { '1A': 'box-1a', '1B': 'box-1b', '1C': 'box-1c' };
+    var subjectMap = {
+      '1A': 'box-1a', '1B': 'box-1b', '1C': 'box-1c',
+      '2A': 'box-2a', '2B': 'box-2b', '2C': 'box-2c',
+      '3A': 'box-3a', '3B': 'box-3b', '3C': 'box-3c'
+    };
     Object.keys(subjectMap).forEach(function (lessonCode) {
       var btn = document.getElementById(subjectMap[lessonCode]);
       if (!btn) return;
@@ -2112,14 +2268,17 @@
         totalSum += st.total;
       });
 
+      var realDone = totalSum > 0 && doneSum >= totalSum;
+      var devDone = isUnitDevCompleted(uMeta.num);
+
       btn.classList.remove('locked', 'soon');
       btn.removeAttribute('aria-disabled');
       btn.disabled = false;
       if (footer) {
-        footer.textContent = doneSum + '/' + totalSum + ' atividades';
+        footer.textContent = doneSum + '/' + totalSum + ' atividades' + (!realDone && devDone ? ' (simulada)' : '');
       }
 
-      if (totalSum > 0 && doneSum >= totalSum) {
+      if (realDone || devDone) {
         applyCardBadge(badge, 'done');
         prevUnitCompleted = true;
       } else if (doneSum > 0) {
@@ -2130,6 +2289,71 @@
         prevUnitCompleted = false;
       }
     });
+  }
+
+  function renderDevUnitTools() {
+    var bar = document.getElementById('dev-unit-tools');
+    if (!bar) return;
+    if (!isDevTestEnv() || !hasStudentSession()) {
+      bar.hidden = true;
+      return;
+    }
+    var selectEl = document.getElementById('dev-unit-select');
+    var toggleBtn = document.getElementById('dev-unit-toggle-btn');
+    var resetBtn = document.getElementById('dev-unit-reset-btn');
+    var availableUnits = UNITS_META.filter(function (u) { return u.lessons.length > 0; });
+    if (!availableUnits.length || !selectEl || !toggleBtn) {
+      bar.hidden = true;
+      return;
+    }
+    var prevVal = selectEl.value;
+    selectEl.innerHTML = '';
+    availableUnits.forEach(function (u) {
+      var opt = document.createElement('option');
+      opt.value = String(u.num);
+      opt.textContent = 'Unidade ' + u.num;
+      selectEl.appendChild(opt);
+    });
+    var hasPrev = availableUnits.some(function (u) { return String(u.num) === prevVal; });
+    selectEl.value = hasPrev ? prevVal : String(availableUnits[0].num);
+    var selectedNum = parseInt(selectEl.value, 10) || availableUnits[0].num;
+    var isSim = isUnitDevCompleted(selectedNum);
+    toggleBtn.textContent = (isSim ? 'Desconcluir Unidade ' : 'Concluir Unidade ') + selectedNum;
+    if (resetBtn) {
+      var simCount = Object.keys(loadDevCompletedUnits()).length;
+      resetBtn.hidden = simCount === 0;
+      resetBtn.disabled = simCount === 0;
+    }
+    bar.hidden = false;
+  }
+
+  function initDevUnitTools() {
+    var selectEl = document.getElementById('dev-unit-select');
+    var toggleBtn = document.getElementById('dev-unit-toggle-btn');
+    var resetBtn = document.getElementById('dev-unit-reset-btn');
+    if (selectEl) {
+      selectEl.addEventListener('change', function () {
+        renderDevUnitTools();
+      });
+    }
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function () {
+        if (!isDevTestEnv() || !hasStudentSession() || !selectEl) return;
+        var num = parseInt(selectEl.value, 10);
+        if (!num) return;
+        toggleDevUnitCompleted(num);
+        updateUnitsAndAssuntosProgress();
+        renderDevUnitTools();
+      });
+    }
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        if (!isDevTestEnv() || !hasStudentSession()) return;
+        clearDevCompletedUnits();
+        updateUnitsAndAssuntosProgress();
+        renderDevUnitTools();
+      });
+    }
   }
 
   function handleSupportMaterialFirstVisit(lessonCode) {
@@ -2826,7 +3050,7 @@
       var main = el('span', 'student-row-main');
       main.appendChild(el('strong', null, s.name));
       main.appendChild(el('span', 'student-row-meta', s.code + ' \u2022 ' +
-        (p.current ? 'Assunto ' + p.current : 'Unidade 1 conclu\u00EDda') + ' \u2022 ' +
+        (p.current ? 'Unidade ' + parseInt(p.current, 10) + ' \u2022 Assunto ' + p.current : 'Unidades dispon\u00EDveis conclu\u00EDdas') + ' \u2022 ' +
         p.done + '/' + p.total + ' atividades (' + pct + '%)'));
       a.appendChild(main);
       var side = el('span', 'student-row-side');
@@ -2984,7 +3208,7 @@
       (p.last ? ' \u2022 \u00DAltima entrega: ' + formatDate(p.last) : ' \u2022 Nenhuma entrega ainda')));
     var grid = el('div', 'stat-grid');
     [
-      ['Onde est\u00E1', p.current ? 'Unidade 1 \u2022 Assunto ' + p.current : 'Unidade 1 conclu\u00EDda'],
+      ['Onde est\u00E1', p.current ? 'Unidade ' + parseInt(p.current, 10) + ' \u2022 Assunto ' + p.current : 'Unidades dispon\u00EDveis conclu\u00EDdas'],
       ['Pr\u00F3xima atividade', p.next ? p.next.title : '\u2014'],
       ['Atividades feitas', p.done + ' de ' + p.total],
       ['M\u00E9dia (avaliadas)', p.gradedTotal ? Math.round(p.gradedSum / p.gradedTotal * 100) + '%' : '\u2014'],
@@ -3911,6 +4135,8 @@
         }
         if (uMeta.num === 1) {
           window.location.hash = '#/assuntos';
+        } else if (uMeta.lessons.length > 0) {
+          window.location.hash = '#/assuntos/' + uMeta.num;
         }
       });
     });
@@ -3918,7 +4144,13 @@
     var navMap = {
       'box-1a': '#/licao/1A',
       'box-1b': '#/licao/1B',
-      'box-1c': '#/licao/1C'
+      'box-1c': '#/licao/1C',
+      'box-2a': '#/licao/2A',
+      'box-2b': '#/licao/2B',
+      'box-2c': '#/licao/2C',
+      'box-3a': '#/licao/3A',
+      'box-3b': '#/licao/3B',
+      'box-3c': '#/licao/3C'
     };
     Object.keys(navMap).forEach(function (btnId) {
       var btn = document.getElementById(btnId);
@@ -3951,9 +4183,17 @@
     '#/professor':          { view: 'professor',          title: 'Diffusion \u2014 Painel do Professor' },
     '#/unidades':           { view: 'unidades',           title: 'Diffusion \u2014 \u00C1rea do Aluno' },
     '#/assuntos':           { view: 'assuntos',           title: 'Diffusion \u2014 Unidade 1 (1A \u2013 1C)' },
+    '#/assuntos/2':         { view: 'assuntos-2',         title: 'Diffusion \u2014 Unidade 2 (2A \u2013 2C)' },
+    '#/assuntos/3':         { view: 'assuntos-3',         title: 'Diffusion \u2014 Unidade 3 (3A \u2013 3C)' },
     '#/licao/1A':           { view: 'licao/1A',           title: 'Diffusion \u2014 Unidade 1 \u2022 1A \u2022 Welcome to the Sunrise Club' },
     '#/licao/1B':           { view: 'licao/1B',           title: 'Diffusion \u2014 Unidade 1 \u2022 1B \u2022 International Week at the Sunrise Club' },
-    '#/licao/1C':           { view: 'licao/1C',           title: 'Diffusion \u2014 Unidade 1 \u2022 1C \u2022 Sign-up Day at the Sunrise Club' }
+    '#/licao/1C':           { view: 'licao/1C',           title: 'Diffusion \u2014 Unidade 1 \u2022 1C \u2022 Sign-up Day at the Sunrise Club' },
+    '#/licao/2A':           { view: 'licao/2A',           title: 'Diffusion \u2014 Unidade 2 \u2022 2A \u2022 The Lost & Found Desk at the Sunrise Club' },
+    '#/licao/2B':           { view: 'licao/2B',           title: 'Diffusion \u2014 Unidade 2 \u2022 2B \u2022 Colors & Portraits at the Sunrise Club' },
+    '#/licao/2C':           { view: 'licao/2C',           title: 'Diffusion \u2014 Unidade 2 \u2022 2C \u2022 Sunrise Club Road Trip: Turn Left!' },
+    '#/licao/3A':           { view: 'licao/3A',           title: 'Diffusion \u2014 Unidade 3 \u2022 3A \u2022 Everyday Habits at the Sunrise Club' },
+    '#/licao/3B':           { view: 'licao/3B',           title: 'Diffusion \u2014 Unidade 3 \u2022 3B \u2022 Career Night at the Sunrise Club' },
+    '#/licao/3C':           { view: 'licao/3C',           title: 'Diffusion \u2014 Unidade 3 \u2022 3C \u2022 First Coffee at the Sunrise Caf\u00E9' }
   };
 
   var lastSyncedStudentCode = null;
@@ -3977,8 +4217,11 @@
 
   function normalizeHash(rawHash) {
     if (!rawHash || rawHash === '#' || rawHash === '#/') return '#/login';
-    if (/^#\/licao\/1[abc]$/i.test(rawHash)) {
+    if (/^#\/licao\/[1-3][abc]$/i.test(rawHash)) {
       return '#/licao/' + rawHash.slice(-2).toUpperCase();
+    }
+    if (/^#\/assuntos\/([23])$/i.test(rawHash)) {
+      return '#/assuntos/' + rawHash.slice(-1);
     }
     if (/^#\/professor(\/.*)?$/i.test(rawHash)) {
       var low = rawHash.toLowerCase();
@@ -4034,7 +4277,19 @@
         }
       }
     } else if (!isPublicRoute(canonical)) {
-      if (!hasStudentSession()) canonical = '#/login';
+      if (!hasStudentSession()) {
+        canonical = '#/login';
+      } else if (canonical.indexOf('#/assuntos/') === 0) {
+        var reqAssUnit = parseInt(canonical.slice('#/assuntos/'.length), 10);
+        if (reqAssUnit && !isUnitAccessibleFor(getStudentCode(), reqAssUnit)) {
+          canonical = '#/unidades';
+        }
+      } else if (canonical.indexOf('#/licao/') === 0) {
+        var reqUnit = parseInt(canonical.slice('#/licao/'.length), 10);
+        if (reqUnit && !isUnitAccessibleFor(getStudentCode(), reqUnit)) {
+          canonical = '#/unidades';
+        }
+      }
     }
 
     if (rawHash !== canonical) {
@@ -4060,6 +4315,7 @@
     updateGlobalHeader(canonical);
     updateBreadcrumb(canonical);
     updateUnitsAndAssuntosProgress();
+    renderDevUnitTools();
 
     // O PIN revelado só fica visível enquanto o professor estiver na página daquele aluno
     if (revealedPin && canonical !== studentBase(revealedPin.code)) revealedPin = null;
@@ -4073,7 +4329,7 @@
           renderTeacherPage(canonical);
         }
       });
-    } else if (canonical === '#/unidades' || canonical === '#/assuntos') {
+    } else if (canonical === '#/unidades' || canonical === '#/assuntos' || canonical.indexOf('#/assuntos/') === 0) {
       // Traz correções novas do professor (no máximo a cada 30 s).
       dbRefresh(30000).then(function (changed) {
         if (!changed) return;
@@ -4140,6 +4396,7 @@
 
   initPasswordToggles();
   initLoginAndMenus();
+  initDevUnitTools();
   initTeacherArea();
   initAuthPages();
   initAccountForms();

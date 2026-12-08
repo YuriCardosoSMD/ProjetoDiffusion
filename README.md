@@ -1,6 +1,6 @@
 # Diffusion — Portal de Aulas de Inglês
 
-Aplicação estática de página única (**SPA em HTML + CSS + JS puro ES5**, sem frameworks e sem etapa de build) para acompanhamento de aulas particulares e turmas de inglês (nível A1 — Unidade 1: assuntos `1A`, `1B` e `1C`), publicada na **Vercel** e integrada ao **Supabase (PostgreSQL)**.
+Aplicação estática de página única (**SPA em HTML + CSS + JS puro ES5**, sem frameworks e sem etapa de build) para acompanhamento de aulas particulares e turmas de inglês (nível A1 — Unidade 1: `1A`–`1C`; Unidade 2: `2A`–`2C`; Unidade 3: `3A`–`3C`), publicada na **Vercel** e integrada ao **Supabase (PostgreSQL)**.
 
 Todo o acesso ao banco ocorre **exclusivamente por funções RPC `SECURITY DEFINER`** (`@supabase/supabase-js` servido localmente em `vendor/supabase.js` com verificação SRI `sha384` e Content Security Policy ativa), com RLS ativado em todas as tabelas e sem políticas públicas diretas. A autenticação é **própria** (tabelas `public.professores`, `public.alunos` e `public.sessoes`) — o projeto **não utiliza o Supabase Auth**.
 
@@ -124,9 +124,9 @@ Atualize o valor de `integrity="sha384-..."` em `index.html` com a string gerada
   - Lista alfabética de alunos com busca por nome ou código (sem diferenciar maiúsculas ou acentos).
   - Fila de **Correções pendentes**, **Gabarito do Professor** e acompanhamento detalhado por unidade/assunto com exibição de uso da verificação prévia, ajuste manual de nota, envio de feedback escrito, confirmação de prática oral, botão **Liberar refação** (individual) e botão **Reiniciar este assunto do aluno** (arquiva todas as entregas do assunto em `historico_atividades`).
 
-### Área do Aluno (`#/unidades`, `#/assuntos`, `#/licao/1A|1B|1C`)
+### Área do Aluno (`#/unidades`, `#/assuntos`, `#/assuntos/2`, `#/assuntos/3`, `#/licao/1A..3C`)
 - **Login (`#/login`):** entrada com **Código do aluno** (`ALU-XXX`) + **PIN de 6 dígitos**.
-- **Atividades e envio único:** 29 atividades interativas em *Reading*, *Writing*, *Speaking* e *Listening* nos modos `graded` (avaliação imediata com até 1 verificação prévia que informa apenas o total de acertos sem revelar o gabarito), `open` (produção escrita enviada ao professor) e `practice` (prática oral/auditiva), com rascunho automático e envio único (reaberto somente pelo professor).
+- **Atividades e envio único:** 83 atividades interativas em *Reading*, *Writing*, *Speaking* e *Listening* nos modos `graded` (avaliação imediata com até 1 verificação prévia que informa apenas o total de acertos sem revelar o gabarito), `open` (produção escrita enviada ao professor) e `practice` (prática oral/auditiva), com rascunho automático e envio único (reaberto somente pelo professor).
 - **Sincronização e modo offline:** respostas e entregas usam uma fila local (`outbox`) coordenada entre abas (`storage` + `navigator.locks`), sem gravar tokens no `localStorage`. Se a sessão expirar, a fila é pausada e retomada automaticamente quando o mesmo usuário entra novamente.
 - **Progressão:** assuntos e unidades desbloqueiam em sequência conforme a conclusão das atividades.
 
