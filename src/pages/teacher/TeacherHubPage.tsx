@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle,
   BookOpenCheck,
   ClipboardCheck,
   ShieldCheck,
@@ -76,11 +75,9 @@ export function TeacherHubPage() {
     {
       to: '/professor/conta',
       title: 'Minha conta',
-      desc: 'Altere sua senha ou gere uma nova chave de recuperação.',
+      desc: 'Altere sua senha de acesso.',
       icon: ShieldCheck,
-      badge: session?.hasRecovery
-        ? { variant: 'done' as const, label: 'Protegida' }
-        : { variant: 'progress' as const, label: 'Configurar' },
+      badge: { variant: 'neutral' as const, label: 'Segurança' },
     },
   ];
 
@@ -97,27 +94,6 @@ export function TeacherHubPage() {
           title="Painel do Professor"
           subtitle={`Bem-vindo(a), ${session?.name ?? 'Professor'}.`}
         />
-
-        {session && !session.hasRecovery && (
-          <div
-            role="status"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-          >
-            <div className="flex items-center gap-2.5">
-              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
-              <span>
-                Você ainda não possui uma <strong>chave de recuperação</strong> ativa. Gere uma em{' '}
-                <em>Minha conta</em> para proteger seu acesso.
-              </span>
-            </div>
-            <Link
-              to="/professor/conta"
-              className="text-xs font-bold text-[var(--color-accent)] hover:underline"
-            >
-              Configurar agora →
-            </Link>
-          </div>
-        )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map((c) => {

@@ -53,7 +53,10 @@ ProjetoDiffusion/
     └── migrations/
         ├── 005_limpeza_legado.sql               # Limpeza de artefatos legados
         ├── 006_integridade_notas.sql            # Fase 1: integridade das notas e fim do auto-reinício
-        └── 007_seguranca_e_indices.sql          # Fase 2: token_hash, convites, rate-limit por IP e índices
+        ├── 007_seguranca_e_indices.sql          # Fase 2: token_hash, convites, rate-limit por IP e índices
+        ├── 008_correcao_no_servidor.sql         # Correção automática no servidor (gabarito fora do navegador)
+        ├── 009_sessao_aluno_curta.sql           # Sessão do aluno: 7 dias sem uso / 30 dias no máximo
+        └── 010_cadastro_e_recuperacao_por_email.sql  # Cadastro e recuperação de senha por código de e-mail
 ```
 
 ---
@@ -65,7 +68,7 @@ ProjetoDiffusion/
 #### Opção A — Banco novo (do zero)
 1. Crie um projeto gratuito em https://supabase.com (região recomendada: **South America — São Paulo**).
 2. No menu lateral, abra **SQL Editor → New query**, cole todo o conteúdo de **`supabase/schema.sql`** e clique em **Run**.
-3. *(Opcional — somente para ambiente de testes, nunca em produção)* Execute **`supabase/seed.sql`** caso queira criar a professora de demonstração (`eveline@teste.com` / senha `teste123` / chave de recuperação `TEST-TEST-TEST-TEST`) e o aluno de exemplo `ALU-104` (*Lucas Almeida*, PIN `123456`).
+3. *(Opcional — somente para ambiente de testes, nunca em produção)* Execute **`supabase/seed.sql`** caso queira criar a professora de demonstração (`eveline@teste.com` / senha `teste123`) e o aluno de exemplo `ALU-104` (*Lucas Almeida*, PIN `123456`).
 
 #### Opção B — Banco já existente (atualização sem perder dados)
 Execute as migrações pendentes na ordem numérica em **SQL Editor → New query**:
@@ -73,20 +76,35 @@ Execute as migrações pendentes na ordem numérica em **SQL Editor → New quer
 2. **`supabase/migrations/006_integridade_notas.sql`** *(Fase 1: blindagem de notas e reinício pelo professor)*.
 3. **`supabase/migrations/007_seguranca_e_indices.sql`** *(Fase 2: `sessoes.token_hash` em SHA-256, tabela `convites`, códigos de aluno não sequenciais `ALU-XXXXX`, rate-limit com IP, índices e `VALIDATE CONSTRAINT`)*.
    - **Nota sobre `007`:** ao converter `sessoes` para `token_hash`, todas as sessões ativas são encerradas e os usuários precisarão fazer login novamente. Caso alguém tivesse entregas ou correções pendentes no `outbox` do navegador, a fila fica **pausada** (nunca descartada) e é enviada automaticamente após o novo login do mesmo usuário.
+4. **`supabase/migrations/008_correcao_no_servidor.sql`**, depois **`supabase/gabaritos_dados.sql`** (gerado por `npm run gabaritos`).
+5. **`supabase/migrations/009_sessao_aluno_curta.sql`**.
+6. **`supabase/migrations/010_cadastro_e_recuperacao_por_email.sql`** — antes, faça a configuração de e-mail da seção 1.1.
 
-### 1.1 Gerar convite para cadastro de professor (SQL Editor)
+### 1.1 E-mails de confirmação (cadastro e recuperação de senha)
 
-O cadastro de novos professores (`/cadastro-professor`) exige um código de convite de uso único. Para gerar um convite, abra **Supabase → SQL Editor → New query** e execute:
+O cadastro de professor (`/cadastro-professor`) e a recuperação de senha (`/recuperar-senha`)
+enviam um **código de 6 dígitos por e-mail** usando o **Supabase Auth** (migração `010`).
+O Supabase Auth só prova a posse do e-mail; o login continua em `public.professores`.
 
-```sql
-select public.admin_gerar_convite() as codigo_convite;
+Configuração no painel do Supabase (uma vez):
+
+1. **Authentication → Emails → SMTP Settings:** ative *Custom SMTP* com um provedor
+   (Resend, Brevo, Amazon SES…). Sem isso, o Supabase só envia para membros da equipe
+   do projeto e no máximo 2 e-mails por hora.
+2. **Authentication → Emails → Templates:** nos modelos **Confirm sign up** e
+   **Magic link or OTP**, troque o link por `{{ .Token }}` (veja o modelo abaixo).
+3. **Authentication → Sign In / Providers → Email:** provedor ativo, **Allow new users to sign up**
+   **ligado** e *Email OTP Expiration* em `600` segundos (10 min).
+4. **Authentication → Rate Limits:** ajuste o limite de e-mails por hora conforme o uso.
+
+Modelo de e-mail sugerido (assunto: `Seu código do Diffusion`):
+
+```html
+<h2>Diffusion — código de confirmação</h2>
+<p>Use o código abaixo para continuar:</p>
+<p style="font-size:28px;letter-spacing:6px;font-weight:bold">{{ .Token }}</p>
+<p>O código expira em alguns minutos. Se você não pediu este código, ignore este e-mail.</p>
 ```
-
-Copie o código retornado (`XXXX-XXXX-XXXX-XXXX`) e envie ao professor. A função `admin_gerar_convite()` tem `EXECUTE` revogado de `public`, `anon` e `authenticated`, funcionando apenas no SQL Editor / `service_role`.
-
-### 2. Desativar cadastros no Supabase Auth (ação manual recomendada)
-
-Como o Diffusion utiliza autenticação própria em `public.professores` e `public.alunos` (sem usar `auth.users`), acesse o painel do Supabase em **Authentication → Sign In / Providers** (ou **User Signups**) e **desative a opção *"Allow new users to sign up"***. Isso evita a criação de contas órfãs no serviço de Auth padrão.
 
 ### 3. Conectar o site ao Supabase (`.env.local` / Vercel)
 
@@ -144,8 +162,9 @@ da função SQL `public._normalizar_resposta` (migração 008). Se mudar uma, mu
 ## Fluxo de uso e rotas
 
 ### Área do Professor (`/professor`)
-- **Cadastro com convite (`/cadastro-professor`):** criação de conta mediante **código de convite de uso único** (`admin_gerar_convite()`), nome completo, e-mail e senha. Ao concluir, exibe **uma única vez** a **chave de recuperação** (`XXXX-XXXX-XXXX-XXXX`) no `CredentialCard`.
-- **Recuperação e Minha conta (`/recuperar-senha` e `/professor/conta`):** redefinição de senha via chave de recuperação, troca de senha atual e geração de nova chave de recuperação.
+- **Cadastro (`/cadastro-professor`):** nome, e-mail e senha; o professor confirma o e-mail com um código de 6 dígitos e já entra no painel.
+- **Recuperação (`/recuperar-senha`):** o professor recebe um código temporário por e-mail e define uma nova senha (as outras sessões dele são encerradas).
+- **Minha conta (`/professor/conta`):** troca da senha atual.
 - **Isolamento e segurança:** cada professor visualiza, edita e corrige **exclusivamente** seus próprios alunos. Os tokens de sessão são gravados apenas como hash SHA-256 (`sessoes.token_hash`).
 - **Gestão pedagógica:**
   - `/professor/cadastrar`: cadastro de alunos com código (`ALU-XXXXX`) e PIN de 6 dígitos exibido uma única vez.
@@ -189,7 +208,7 @@ Aplicados tanto no front-end (`maxLength`, validação com `trim()`, bloqueio ex
 ## Comandos úteis de administrador (SQL Editor)
 
 ```sql
--- Redefinir manualmente a senha de um professor que perdeu a chave de recuperação:
+-- Redefinir manualmente a senha de um professor (ex.: sem acesso ao e-mail):
 update public.professores
    set senha_hash = extensions.crypt('NovaSenhaSegura123', extensions.gen_salt('bf', 10))
  where email = 'professor@exemplo.com';

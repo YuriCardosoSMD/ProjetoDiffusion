@@ -27,17 +27,12 @@ export interface AppContextValue {
   confirm: (msg: string, title?: string, danger?: boolean) => Promise<boolean>;
   loginStudent: (code: string, pin: string) => Promise<void>;
   loginTeacher: (email: string, password: string) => Promise<void>;
-  signupTeacher: (
-    name: string,
-    email: string,
-    password: string,
-    invite: string,
-  ) => Promise<string>;
-  resetTeacherPassword: (
-    email: string,
-    recoveryKey: string,
-    newPassword: string,
-  ) => Promise<string>;
+  /** Envia (ou reenvia) o código de confirmação para o e-mail do professor. */
+  sendTeacherEmailCode: (email: string) => Promise<void>;
+  /** Cria a conta após confirmar o código recebido por e-mail e já entra. */
+  signupTeacher: (name: string, email: string, password: string, code: string) => Promise<void>;
+  /** Troca a senha após confirmar o código recebido por e-mail e já entra. */
+  resetTeacherPassword: (email: string, code: string, newPassword: string) => Promise<void>;
   logout: () => Promise<boolean>;
   refreshSession: (minIntervalMs?: number) => Promise<boolean>;
   saveStudentActivity: (
@@ -74,7 +69,6 @@ export interface AppContextValue {
   ) => Promise<void>;
   resetStudentLesson: (code: string, lessonCode: string) => Promise<{ arquivadas: number }>;
   changeTeacherPassword: (current: string, next: string) => Promise<void>;
-  generateNewRecoveryKey: (password: string) => Promise<string>;
   refreshTeacherData: (force?: boolean) => Promise<boolean>;
 }
 

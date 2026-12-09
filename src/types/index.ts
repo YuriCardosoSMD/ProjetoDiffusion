@@ -14,7 +14,6 @@ export interface SessionUser {
   name: string;
   code?: string;
   email?: string;
-  hasRecovery?: boolean;
 }
 
 export interface Student {
@@ -29,7 +28,6 @@ export interface Student {
 export interface Teacher {
   name: string;
   email: string;
-  has_recovery?: boolean;
 }
 
 export type Skill = 'reading' | 'writing' | 'speaking' | 'listening';

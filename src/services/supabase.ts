@@ -88,6 +88,12 @@ export function friendlyDbError(err: unknown): string {
     CONVITE_INVALIDO: 'Código de convite inválido ou já utilizado.',
     VERIFICACAO_JA_USADA: 'Você já usou a verificação desta atividade.',
     ATIVIDADE_JA_ENVIADA: 'Esta atividade já foi enviada.',
+    CODIGO_INVALIDO: 'Código inválido ou expirado. Confira o e-mail ou peça um novo código.',
+    LIMITE_EMAIL: 'Muitos códigos solicitados. Aguarde alguns minutos e tente novamente.',
+    EMAIL_NAO_ENVIADO:
+      'Não foi possível enviar o e-mail agora. Tente novamente em instantes ou avise o suporte.',
+    EMAIL_NAO_VERIFICADO: 'Confirmação de e-mail expirada. Peça um novo código.',
+    PROFESSOR_NAO_ENCONTRADO: 'Não há conta de professor com este e-mail.',
     GABARITO_NAO_ENCONTRADO:
       'O gabarito desta atividade não está disponível no servidor. Avise o professor.',
   };
@@ -161,7 +167,7 @@ export interface ServerStateRow {
 
 export interface SessionDataResponse {
   role: Role;
-  teacher?: { email: string; name: string; has_recovery?: boolean } | null;
+  teacher?: { email: string; name: string } | null;
   student?: { code: string; name: string } | null;
   students?: ServerStudentRow[];
   states?: ServerStateRow[];
@@ -169,7 +175,6 @@ export interface SessionDataResponse {
 
 export interface AuthTokenResponse {
   token?: string;
-  recovery_key?: string;
   error?: string;
 }
 
@@ -194,38 +199,6 @@ export async function rpcTeacherLogin(
   return { token: res.token ?? '' };
 }
 
-export async function rpcTeacherSignup(
-  name: string,
-  email: string,
-  password: string,
-  invite: string,
-): Promise<{ token: string; recoveryKey: string }> {
-  const res = unwrapResult(
-    await dbRpc<AuthTokenResponse>('professor_cadastro', {
-      p_nome: name,
-      p_email: email,
-      p_senha: password,
-      p_convite: invite,
-    }),
-  );
-  return { token: res.token ?? '', recoveryKey: res.recovery_key ?? '' };
-}
-
-export async function rpcTeacherResetPassword(
-  email: string,
-  recoveryKey: string,
-  newPassword: string,
-): Promise<{ token: string; recoveryKey: string }> {
-  const res = unwrapResult(
-    await dbRpc<AuthTokenResponse>('professor_redefinir_senha', {
-      p_email: email,
-      p_chave_recuperacao: recoveryKey,
-      p_nova_senha: newPassword,
-    }),
-  );
-  return { token: res.token ?? '', recoveryKey: res.recovery_key ?? '' };
-}
-
 export async function rpcTeacherChangePassword(
   token: string,
   current: string,
@@ -238,19 +211,6 @@ export async function rpcTeacherChangePassword(
       p_nova: next,
     }),
   );
-}
-
-export async function rpcTeacherNewRecoveryKey(
-  token: string,
-  password: string,
-): Promise<string> {
-  const res = unwrapResult(
-    await dbRpc<AuthTokenResponse>('professor_nova_chave_recuperacao', {
-      p_token: token,
-      p_senha: password,
-    }),
-  );
-  return res.recovery_key ?? '';
 }
 
 export function rpcCreateStudent(

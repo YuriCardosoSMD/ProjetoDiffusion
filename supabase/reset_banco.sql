@@ -118,6 +118,9 @@ drop function if exists public._recalcular_correcoes() cascade;
 drop function if exists public._prazos_sessao(text) cascade;
 drop function if exists public._vencimento_sessao(text, timestamptz) cascade;
 drop function if exists public._sessoes_definir_vencimento() cascade;
+drop function if exists public._email_verificado() cascade;
+drop function if exists public.professor_cadastro_email(text, text) cascade;
+drop function if exists public.professor_redefinir_senha_email(text) cascade;
 
 -- Desarma a trava ao concluir
 set app.permitir_reset = '';

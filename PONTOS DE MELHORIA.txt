@@ -1,0 +1,3 @@
+Retirar necessidade de um código de convite para cadastrar professor na página https://projetodiffusion.vercel.app/cadastro-professor. O sistema deve permitir que o professor se cadastre criando uma conta como em um site comum, com e-mail e senha cadastrados. Ele receberá um código para confirmar a criação do usuário.
+
+Retirar necessidade de exigir chave de recuperação para recuperar senha do sistema por parte do professor na página https://projetodiffusion.vercel.app/recuperar-senha. O sistema deve ser capaz de enviar um e-mail para o professor com um código temporário para ele redefinir a senha, como em programas comuns atualmente.

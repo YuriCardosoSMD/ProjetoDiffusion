@@ -8,6 +8,11 @@ import {
 } from 'react';
 import { Dialog } from '@/components/ui';
 import { AppContext, type AppContextValue } from '@/contexts/useApp';
+import {
+  resetTeacherPasswordWithCode,
+  sendTeacherEmailCode as sendEmailCode,
+  signupTeacherWithCode,
+} from '@/services/emailAuth';
 import { courseManifest } from '@/data/lessons';
 import { UNITS_META } from '@/data/units';
 import {
@@ -48,10 +53,7 @@ import {
   rpcStudentLogin,
   rpcTeacherChangePassword,
   rpcTeacherLogin,
-  rpcTeacherNewRecoveryKey,
-  rpcTeacherResetPassword,
   rpcTeacherResetStudentLesson,
-  rpcTeacherSignup,
   type DbErrorLike,
   type SessionDataResponse,
 } from '@/services/supabase';
@@ -263,7 +265,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         email: data.teacher ? data.teacher.email : '',
         name: data.teacher ? data.teacher.name : data.student ? data.student.name : '',
         code: data.student ? data.student.code : '',
-        hasRecovery: data.teacher ? !!data.teacher.has_recovery : false,
       };
       persistSession(nextSess);
       setSyncIssue('');
@@ -738,32 +739,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [flushOutbox, loadSessionFromServer, prepareAuthSwitch],
   );
 
+  const sendTeacherEmailCode = useCallback(async (email: string): Promise<void> => {
+    await sendEmailCode(email.trim().toLowerCase());
+  }, []);
+
   const signupTeacher = useCallback(
-    async (name: string, email: string, password: string, invite: string): Promise<string> => {
+    async (name: string, email: string, password: string, code: string): Promise<void> => {
       const cleanEmail = email.trim().toLowerCase();
       const ok = await prepareAuthSwitch({ role: 'teacher', email: cleanEmail });
       if (!ok) throw new Error('CANCELLED');
-      const { token, recoveryKey } = await rpcTeacherSignup(name, cleanEmail, password, invite);
+      const token = await signupTeacherWithCode(cleanEmail, code.trim(), name, password);
       await loadSessionFromServer(token);
       flushOutbox();
-      return recoveryKey;
     },
     [flushOutbox, loadSessionFromServer, prepareAuthSwitch],
   );
 
   const resetTeacherPassword = useCallback(
-    async (email: string, recoveryKey: string, newPassword: string): Promise<string> => {
+    async (email: string, code: string, newPassword: string): Promise<void> => {
       const cleanEmail = email.trim().toLowerCase();
       const ok = await prepareAuthSwitch({ role: 'teacher', email: cleanEmail });
       if (!ok) throw new Error('CANCELLED');
-      const { token, recoveryKey: nextKey } = await rpcTeacherResetPassword(
-        cleanEmail,
-        recoveryKey,
-        newPassword,
-      );
+      const token = await resetTeacherPasswordWithCode(cleanEmail, code.trim(), newPassword);
       await loadSessionFromServer(token);
       flushOutbox();
-      return nextKey;
     },
     [flushOutbox, loadSessionFromServer, prepareAuthSwitch],
   );
@@ -1079,18 +1078,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [withAuthErrorCheck],
   );
 
-  const generateNewRecoveryKey = useCallback(
-    async (password: string): Promise<string> => {
-      const token = sessionRef.current?.token ?? '';
-      const key = await withAuthErrorCheck(rpcTeacherNewRecoveryKey(token, password));
-      if (sessionRef.current) {
-        persistSession({ ...sessionRef.current, hasRecovery: true });
-      }
-      return key;
-    },
-    [persistSession, withAuthErrorCheck],
-  );
-
   const refreshTeacherData = useCallback(
     async (force = false): Promise<boolean> => {
       flushOutbox();
@@ -1126,6 +1113,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     confirm,
     loginStudent,
     loginTeacher,
+    sendTeacherEmailCode,
     signupTeacher,
     resetTeacherPassword,
     logout,
@@ -1145,7 +1133,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     reopenStudentActivity,
     resetStudentLesson,
     changeTeacherPassword,
-    generateNewRecoveryKey,
     refreshTeacherData,
   };
 

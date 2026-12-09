@@ -66,6 +66,15 @@ export function validatePasswordInput(
   return '';
 }
 
+/** Mantém só dígitos do código enviado por e-mail (6 a 10, conforme o Supabase). */
+export function normalizeEmailCode(raw: string): string {
+  return String(raw ?? '').replace(/\D/g, '').slice(0, 10);
+}
+
+export function isValidEmailCode(code: string): boolean {
+  return /^\d{6,10}$/.test(code);
+}
+
 export function formatCharNum(n: number): string {
   return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }

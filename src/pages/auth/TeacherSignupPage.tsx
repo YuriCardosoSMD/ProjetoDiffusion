@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, UserPlus } from 'lucide-react';
 import { AppShell } from '@/components/layout';
-import { CredentialCard } from '@/components/shared/CredentialCard';
+import { EmailCodeStep } from '@/components/shared/EmailCodeStep';
 import {
   Button,
   Card,
@@ -14,66 +14,84 @@ import {
 import { useApp } from '@/contexts/useApp';
 import {
   EMAIL_MAX_LEN,
+  isValidEmailCode,
   NAME_MAX_LEN,
   PASSWORD_MAX_LEN,
   validateEmailInput,
   validateNameInput,
   validatePasswordInput,
 } from '@/lib/validation';
-import { friendlyDbError } from '@/services/supabase';
+import { errorHas, friendlyDbError } from '@/services/supabase';
+
+type Step = 'form' | 'code';
 
 export function TeacherSignupPage() {
   const navigate = useNavigate();
-  const { signupTeacher } = useApp();
+  const { sendTeacherEmailCode, signupTeacher } = useApp();
 
-  const [invite, setInvite] = useState('');
+  const [step, setStep] = useState<Step>('form');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
+  const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const [recoveryKey, setRecoveryKey] = useState<string | null>(null);
-  const [ackSaved, setAckSaved] = useState(false);
-
-  const handleSubmit = async (e: FormEvent) => {
+  // Passo 1: valida os dados e envia o código
+  const handleSendCode = async (e: FormEvent) => {
     e.preventDefault();
-    if (!invite.trim()) {
-      setError('Informe o código de convite.');
-      return;
-    }
     const nameRes = validateNameInput(name, 'Informe seu nome completo.');
-    if (nameRes.error) {
-      setError(nameRes.error);
-      return;
-    }
+    if (nameRes.error) return setError(nameRes.error);
     const emailRes = validateEmailInput(email, false);
-    if (emailRes.error) {
-      setError(emailRes.error);
-      return;
-    }
+    if (emailRes.error) return setError(emailRes.error);
     const pwdErr = validatePasswordInput(password, true, 'Crie uma senha.');
-    if (pwdErr) {
-      setError(pwdErr);
-      return;
-    }
-    if (password !== confirmPwd) {
-      setError('A confirmação de senha não confere.');
-      return;
-    }
+    if (pwdErr) return setError(pwdErr);
+    if (password !== confirmPwd) return setError('A confirmação de senha não confere.');
 
     setError('');
     setBusy(true);
     try {
-      const key = await signupTeacher(nameRes.value, emailRes.value, password, invite.trim());
-      setRecoveryKey(key || 'Consulte em Minha Conta');
+      await sendTeacherEmailCode(emailRes.value);
+      setName(nameRes.value);
+      setEmail(emailRes.value);
+      setCode('');
+      setStep('code');
     } catch (err) {
-      if ((err as Error)?.message !== 'CANCELLED') {
-        setError(friendlyDbError(err));
+      setError(friendlyDbError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Passo 2: confirma o código e cria a conta
+  const handleConfirm = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!isValidEmailCode(code)) return setError('Digite o código de 6 dígitos enviado por e-mail.');
+
+    setError('');
+    setBusy(true);
+    try {
+      await signupTeacher(name, email, password, code);
+      navigate('/professor', { replace: true });
+    } catch (err) {
+      if ((err as Error)?.message === 'CANCELLED') return;
+      setError(friendlyDbError(err));
+      if (errorHas(err, 'EMAIL_EM_USO')) {
+        setError('Já existe uma conta de professor com este e-mail. Use "Esqueci minha senha" no login.');
       }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setError('');
+    try {
+      await sendTeacherEmailCode(email);
+    } catch (err) {
+      setError(friendlyDbError(err));
+      throw err;
     }
   };
 
@@ -101,24 +119,17 @@ export function TeacherSignupPage() {
                   Criar conta de professor
                 </h1>
                 <p className="text-xs text-slate-500">
-                  Use o código de convite institucional para cadastrar seu acesso
+                  {step === 'form'
+                    ? 'Preencha seus dados. Enviaremos um código para confirmar seu e-mail.'
+                    : 'Passo 2 de 2: confirme seu e-mail'}
                 </p>
               </div>
             </div>
           </CardHeader>
 
           <CardContent className="pt-5">
-            {recoveryKey === null ? (
-              <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-4" noValidate>
-                <Input
-                  label="Código de convite"
-                  placeholder="Ex.: CONV-XXXX"
-                  value={invite}
-                  onChange={(e) => setInvite(e.target.value)}
-                  disabled={busy}
-                  maxLength={64}
-                />
-
+            {step === 'form' ? (
+              <form onSubmit={(e) => void handleSendCode(e)} className="flex flex-col gap-4" noValidate>
                 <Input
                   label="Nome completo"
                   placeholder="Seu nome"
@@ -167,39 +178,33 @@ export function TeacherSignupPage() {
                 )}
 
                 <Button type="submit" loading={busy} className="mt-1 w-full">
-                  Criar conta
+                  Enviar código de confirmação
                 </Button>
               </form>
             ) : (
-              <div className="flex flex-col gap-4">
-                <CredentialCard
-                  title="Chave de recuperação gerada"
-                  warning="Esta chave é exibida apenas uma vez. Ela permite redefinir sua senha caso você a esqueça."
-                  rows={[
-                    { label: 'E-mail', value: email.trim().toLowerCase(), mono: false },
-                    { label: 'Chave de recuperação', value: recoveryKey },
-                  ]}
+              <form onSubmit={(e) => void handleConfirm(e)} className="flex flex-col gap-4" noValidate>
+                <EmailCodeStep
+                  email={email}
+                  code={code}
+                  onCodeChange={setCode}
+                  onResend={handleResend}
+                  onChangeEmail={() => {
+                    setError('');
+                    setStep('form');
+                  }}
+                  busy={busy}
                 />
 
-                <label className="flex items-start gap-2.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-alt)] p-3 text-sm text-slate-800 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={ackSaved}
-                    onChange={(e) => setAckSaved(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-[var(--color-accent)]"
-                  />
-                  <span>Guardei minha chave de recuperação em local seguro.</span>
-                </label>
+                {error && (
+                  <p role="alert" className="text-xs font-semibold text-[var(--color-bad)]">
+                    {error}
+                  </p>
+                )}
 
-                <Button
-                  type="button"
-                  disabled={!ackSaved}
-                  onClick={() => navigate('/professor', { replace: true })}
-                  className="w-full"
-                >
-                  Ir para o painel
+                <Button type="submit" loading={busy} className="w-full">
+                  Confirmar e criar conta
                 </Button>
-              </div>
+              </form>
             )}
           </CardContent>
         </Card>
