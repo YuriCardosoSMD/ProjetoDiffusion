@@ -1,0 +1,1810 @@
+{
+ "totalLessons": 18,
+ "totalActivities": 164,
+ "lessons": [
+  {
+   "code": "1A",
+   "unit": 1,
+   "eyebrow": "Unidade 1 • Assunto 1A",
+   "title": "Welcome to the Sunrise Club",
+   "subtitle": "Primeiros Contatos & Apresentações — Verbo be (+), dias da semana e números de 0 a 20.",
+   "activityIds": [
+    "1A-1",
+    "1A-2",
+    "1A-3",
+    "1A-4",
+    "1A-5",
+    "1A-6",
+    "1A-7",
+    "1A-8",
+    "1A-9"
+   ]
+  },
+  {
+   "code": "1B",
+   "unit": 1,
+   "eyebrow": "Unidade 1 • Assunto 1B",
+   "title": "International Week at the Sunrise Club",
+   "subtitle": "Origens, Países & Nacionalidades — Verbo be (?) e (–), o mundo e números de 21 a 100.",
+   "activityIds": [
+    "1B-1",
+    "1B-2",
+    "1B-3",
+    "1B-4",
+    "1B-5",
+    "1B-6",
+    "1B-7",
+    "1B-8",
+    "1B-9",
+    "1B-10"
+   ]
+  },
+  {
+   "code": "1C",
+   "unit": 1,
+   "eyebrow": "Unidade 1 • Assunto 1C",
+   "title": "Sign-up Day at the Sunrise Club",
+   "subtitle": "Em Sala de Aula & Identificação — Adjetivos possessivos (my, your...), perguntas pessoais, alfabeto e linguagem de sala de aula.",
+   "activityIds": [
+    "1C-1",
+    "1C-2",
+    "1C-3",
+    "1C-4",
+    "1C-5",
+    "1C-6",
+    "1C-7",
+    "1C-8",
+    "1C-9",
+    "1C-10"
+   ]
+  },
+  {
+   "code": "2A",
+   "unit": 2,
+   "eyebrow": "Unidade 2 • Assunto 2A",
+   "title": "The Lost & Found Desk at the Sunrise Club",
+   "subtitle": "Objetos do Dia a Dia & Proximidade — Artigos a/an, plurais, demonstrativos (this/that/these/those) e objetos cotidianos.",
+   "activityIds": [
+    "2A-1",
+    "2A-2",
+    "2A-3",
+    "2A-4",
+    "2A-5",
+    "2A-6",
+    "2A-7",
+    "2A-8",
+    "2A-9"
+   ]
+  },
+  {
+   "code": "2B",
+   "unit": 2,
+   "eyebrow": "Unidade 2 • Assunto 2B",
+   "title": "Colors & Portraits at the Sunrise Club",
+   "subtitle": "Cores, Aparência & Descrições — Adjetivos, invariabilidade no plural, modificadores very/really e sons vocálicos.",
+   "activityIds": [
+    "2B-1",
+    "2B-2",
+    "2B-3",
+    "2B-4",
+    "2B-5",
+    "2B-6",
+    "2B-7",
+    "2B-8",
+    "2B-9"
+   ]
+  },
+  {
+   "code": "2C",
+   "unit": 2,
+   "eyebrow": "Unidade 2 • Assunto 2C",
+   "title": "Sunrise Club Road Trip: Turn Left!",
+   "subtitle": "Estados, Sentimentos & Sugestões — Imperativos (+ / –), Let's / Let's not, sentimentos com o verbo be e connected speech.",
+   "activityIds": [
+    "2C-1",
+    "2C-2",
+    "2C-3",
+    "2C-4",
+    "2C-5",
+    "2C-6",
+    "2C-7",
+    "2C-8",
+    "2C-9"
+   ]
+  },
+  {
+   "code": "3A",
+   "unit": 3,
+   "eyebrow": "Unidade 3 • Assunto 3A",
+   "title": "Everyday Habits at the Sunrise Club",
+   "subtitle": "Hábitos, Costumes & Rotina — Simple present (+ / –), verb phrases, 3ª pessoa (-s/-es/-ies) e sons finais /s/, /z/, /ɪz/.",
+   "activityIds": [
+    "3A-1",
+    "3A-2",
+    "3A-3",
+    "3A-4",
+    "3A-5",
+    "3A-6",
+    "3A-7",
+    "3A-8",
+    "3A-9"
+   ]
+  },
+  {
+   "code": "3B",
+   "unit": 3,
+   "eyebrow": "Unidade 3 • Assunto 3B",
+   "title": "Career Night at the Sunrise Club",
+   "subtitle": "Trabalho, Profissões & Perguntas — Simple present (?), contraste com be, profissões com a/an, preposições e som /ər/.",
+   "activityIds": [
+    "3B-1",
+    "3B-2",
+    "3B-3",
+    "3B-4",
+    "3B-5",
+    "3B-6",
+    "3B-7",
+    "3B-8",
+    "3B-9"
+   ]
+  },
+  {
+   "code": "3C",
+   "unit": 3,
+   "eyebrow": "Unidade 3 • Assunto 3C",
+   "title": "First Coffee at the Sunrise Café",
+   "subtitle": "Conhecendo Pessoas, Perfil & Café — Ordem em perguntas (QuASI / be), question words, conectores (and/but/or), horários e café.",
+   "activityIds": [
+    "3C-1",
+    "3C-2",
+    "3C-3",
+    "3C-4",
+    "3C-5",
+    "3C-6",
+    "3C-7",
+    "3C-8",
+    "3C-9"
+   ]
+  },
+  {
+   "code": "4A",
+   "unit": 4,
+   "eyebrow": "Unidade 4 • Assunto 4A",
+   "title": "Family Photo Day at the Sunrise Club",
+   "subtitle": "Família, Vínculos & Possessivo 's — Whose...? vs. Who's...?, possessivo 's, parentescos e os 4 sons da letra o.",
+   "activityIds": [
+    "4A-1",
+    "4A-2",
+    "4A-3",
+    "4A-4",
+    "4A-5",
+    "4A-6",
+    "4A-7",
+    "4A-8",
+    "4A-9"
+   ]
+  },
+  {
+   "code": "4B",
+   "unit": 4,
+   "eyebrow": "Unidade 4 • Assunto 4B",
+   "title": "A Busy Day at the Sunrise Bistro",
+   "subtitle": "Rotina Diária, Horários & Lugares — Preposições de tempo (in/on/at), lugar e movimento (at/in/to/home), conectores e linking.",
+   "activityIds": [
+    "4B-1",
+    "4B-2",
+    "4B-3",
+    "4B-4",
+    "4B-5",
+    "4B-6",
+    "4B-7",
+    "4B-8",
+    "4B-9"
+   ]
+  },
+  {
+   "code": "4C",
+   "unit": 4,
+   "eyebrow": "Unidade 4 • Assunto 4C",
+   "title": "The Sunrise Club 100-Year Club",
+   "subtitle": "Hábitos, Frequência & Vida Saudável — Advérbios e expressões de frequência, unidades de tempo e pronúncia da letra h.",
+   "activityIds": [
+    "4C-1",
+    "4C-2",
+    "4C-3",
+    "4C-4",
+    "4C-5",
+    "4C-6",
+    "4C-7",
+    "4C-8",
+    "4C-9"
+   ]
+  },
+  {
+   "code": "5A",
+   "unit": 5,
+   "eyebrow": "Unidade 5 • Assunto 5A",
+   "title": "Sunrise Club Talent Night",
+   "subtitle": "Habilidades, Talentos & Pedidos — Uso de can / can't, verb phrases, ritmo (can vs. can't) e contraste /æ/ × /ɑr/.",
+   "activityIds": [
+    "5A-1",
+    "5A-2",
+    "5A-3",
+    "5A-4",
+    "5A-5",
+    "5A-6",
+    "5A-7",
+    "5A-8",
+    "5A-9"
+   ]
+  },
+  {
+   "code": "5B",
+   "unit": 5,
+   "eyebrow": "Unidade 5 • Assunto 5B",
+   "title": "Sunrise Apartments: Love Your Neighbors!",
+   "subtitle": "Ações Agora & Convivência — Present continuous (be + verbo-ing), ortografia do -ing, barulhos de vizinhança e som /ŋ/.",
+   "activityIds": [
+    "5B-1",
+    "5B-2",
+    "5B-3",
+    "5B-4",
+    "5B-5",
+    "5B-6",
+    "5B-7",
+    "5B-8",
+    "5B-9"
+   ]
+  },
+  {
+   "code": "5C",
+   "unit": 5,
+   "eyebrow": "Unidade 5 • Assunto 5C",
+   "title": "Sun and the City: Harbor Bay & The Club Store",
+   "subtitle": "Clima, Cidade & Compras — Simple present vs. present continuous, clima e estações, roupas, loja e word stress.",
+   "activityIds": [
+    "5C-1",
+    "5C-2",
+    "5C-3",
+    "5C-4",
+    "5C-5",
+    "5C-6",
+    "5C-7",
+    "5C-8",
+    "5C-9"
+   ]
+  },
+  {
+   "code": "6A",
+   "unit": 6,
+   "eyebrow": "Unidade 6 • Assunto 6A",
+   "title": "Sunrise Book Club & Maya's Phone",
+   "subtitle": "Leitura em Inglês & Pronomes Objeto — Object pronouns (me/him/her/it/us/them), linguagem de telefone e sons /aɪ/, /i/, /ɪ/.",
+   "activityIds": [
+    "6A-1",
+    "6A-2",
+    "6A-3",
+    "6A-4",
+    "6A-5",
+    "6A-6",
+    "6A-7",
+    "6A-8",
+    "6A-9"
+   ]
+  },
+  {
+   "code": "6B",
+   "unit": 6,
+   "eyebrow": "Unidade 6 • Assunto 6B",
+   "title": "Datas, Meses e Preferências",
+   "subtitle": "Meses, números ordinais, datas com in / on, like / love / hate + verbo-ing e sílaba tônica nos meses.",
+   "activityIds": [
+    "6B-1",
+    "6B-2",
+    "6B-3",
+    "6B-4",
+    "6B-5",
+    "6B-6",
+    "6B-7",
+    "6B-8",
+    "6B-9"
+   ]
+  },
+  {
+   "code": "6C",
+   "unit": 6,
+   "eyebrow": "Unidade 6 • Assunto 6C",
+   "title": "Música, be vs. do & E-mail Informal",
+   "subtitle": "Vocabulário musical, revisão de be × do no presente, projeto Sunrise Youth Orchestra e som /j/.",
+   "activityIds": [
+    "6C-1",
+    "6C-2",
+    "6C-3",
+    "6C-4",
+    "6C-5",
+    "6C-6",
+    "6C-7",
+    "6C-8",
+    "6C-9"
+   ]
+  }
+ ],
+ "activities": [
+  {
+   "id": "1A-1",
+   "lesson": "1A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "1A.1 — Folheto de Boas-vindas do Sunrise Club",
+   "questionCount": 11,
+   "checkCount": 0
+  },
+  {
+   "id": "1A-2",
+   "lesson": "1A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "1A.2 — Agenda da Semana e Armários 0–20",
+   "questionCount": 16,
+   "checkCount": 0
+  },
+  {
+   "id": "1A-3",
+   "lesson": "1A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "1A.3 — Quem é quem no clube? Formas plenas e contrações",
+   "questionCount": 14,
+   "checkCount": 0
+  },
+  {
+   "id": "1A-4",
+   "lesson": "1A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "1A.4 — Dias da semana embaralhados",
+   "questionCount": 10,
+   "checkCount": 0
+  },
+  {
+   "id": "1A-5",
+   "lesson": "1A",
+   "skill": "writing",
+   "mode": "open",
+   "title": "1A.5 — Mini-apresentação: Novo Membro do Clube",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "1A-6",
+   "lesson": "1A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "1A.6 — Cartões de Cena: Na Recepção do Clube",
+   "questionCount": 0,
+   "checkCount": 5
+  },
+  {
+   "id": "1A-7",
+   "lesson": "1A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "1A.7 — Armário e Telefone em Voz Alta",
+   "questionCount": 0,
+   "checkCount": 4
+  },
+  {
+   "id": "1A-8",
+   "lesson": "1A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "1A.8 — Recados na Secretária Eletrônica",
+   "questionCount": 8,
+   "checkCount": 0
+  },
+  {
+   "id": "1A-9",
+   "lesson": "1A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "1A.9 — Pronúncia: Vogais e Sílaba Tônica",
+   "questionCount": 20,
+   "checkCount": 0
+  },
+  {
+   "id": "1B-1",
+   "lesson": "1B",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "1B.1 — Quadro da Semana Internacional",
+   "questionCount": 14,
+   "checkCount": 0
+  },
+  {
+   "id": "1B-2",
+   "lesson": "1B",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "1B.2 — Mapa do Clube e Continentes",
+   "questionCount": 14,
+   "checkCount": 0
+  },
+  {
+   "id": "1B-3",
+   "lesson": "1B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "1B.3 — Is, isn't, are, aren't: perguntas e negativas",
+   "questionCount": 20,
+   "checkCount": 0
+  },
+  {
+   "id": "1B-4",
+   "lesson": "1B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "1B.4 — Feira de Comidas, Números e Maiúsculas",
+   "questionCount": 19,
+   "checkCount": 0
+  },
+  {
+   "id": "1B-5",
+   "lesson": "1B",
+   "skill": "writing",
+   "mode": "open",
+   "title": "1B.5 — Mini-apresentação: Convidado Internacional",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "1B-6",
+   "lesson": "1B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "1B.6 — Entrevistas e Quiz do Mundo",
+   "questionCount": 4,
+   "checkCount": 4
+  },
+  {
+   "id": "1B-7",
+   "lesson": "1B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "1B.7 — Números de 21 a 100 em Voz Alta",
+   "questionCount": 0,
+   "checkCount": 4
+  },
+  {
+   "id": "1B-8",
+   "lesson": "1B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "1B.8 — Conversas na Semana Internacional",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "1B-9",
+   "lesson": "1B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "1B.9 — Treze ou Trinta? Rifa e Números",
+   "questionCount": 15,
+   "checkCount": 0
+  },
+  {
+   "id": "1B-10",
+   "lesson": "1B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "1B.10 — Pronúncia: Schwa, /tʃ/ /ʃ/ /dʒ/ e Ritmo da Frase",
+   "questionCount": 22,
+   "checkCount": 0
+  },
+  {
+   "id": "1C-1",
+   "lesson": "1C",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "1C.1 — Ficha de Inscrição no English Corner",
+   "questionCount": 13,
+   "checkCount": 0
+  },
+  {
+   "id": "1C-2",
+   "lesson": "1C",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "1C.2 — Quadro da Sala 12: Objetos e Linguagem de Aula",
+   "questionCount": 19,
+   "checkCount": 0
+  },
+  {
+   "id": "1C-3",
+   "lesson": "1C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "1C.3 — Adjetivos Possessivos: my, your, his, her, its, our, their",
+   "questionCount": 19,
+   "checkCount": 0
+  },
+  {
+   "id": "1C-4",
+   "lesson": "1C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "1C.4 — Perguntas Pessoais, Sala de Aula e Letras Maiúsculas",
+   "questionCount": 13,
+   "checkCount": 0
+  },
+  {
+   "id": "1C-5",
+   "lesson": "1C",
+   "skill": "writing",
+   "mode": "open",
+   "title": "1C.5 — Sua Ficha de Inscrição e Apresentação",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "1C-6",
+   "lesson": "1C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "1C.6 — Role-play: Inscrição na Recepção",
+   "questionCount": 0,
+   "checkCount": 5
+  },
+  {
+   "id": "1C-7",
+   "lesson": "1C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "1C.7 — O Alfabeto por Sons, Siglas e Ditado",
+   "questionCount": 0,
+   "checkCount": 4
+  },
+  {
+   "id": "1C-8",
+   "lesson": "1C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "1C.8 — A Inscrição da Sofia na Recepção",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "1C-9",
+   "lesson": "1C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "1C.9 — Letras Parecidas, Siglas e Palavras Soletradas",
+   "questionCount": 14,
+   "checkCount": 0
+  },
+  {
+   "id": "1C-10",
+   "lesson": "1C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "1C.10 — Pronúncia: /oʊ/, /u/, /ɑr/, Sons do Alfabeto e Ritmo",
+   "questionCount": 20,
+   "checkCount": 0
+  },
+  {
+   "id": "2A-1",
+   "lesson": "2A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "2A.1 — Os 5 Itens Mais Comuns nas Mochilas do Clube",
+   "questionCount": 10,
+   "checkCount": 0
+  },
+  {
+   "id": "2A-2",
+   "lesson": "2A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "2A.2 — Catálogo de Achados e Perdidos da Recepção",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "2A-3",
+   "lesson": "2A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "2A.3 — It's a/an... ou They're... e Plurais",
+   "questionCount": 12,
+   "checkCount": 0
+  },
+  {
+   "id": "2A-4",
+   "lesson": "2A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "2A.4 — Diálogos no Estúdio da Dora: This, That, These, Those",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "2A-5",
+   "lesson": "2A",
+   "skill": "writing",
+   "mode": "open",
+   "title": "2A.5 — Produção Escrita: Minha Mesa ou Mochila",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "2A-6",
+   "lesson": "2A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "2A.6 — Jogo: O que tem na mochila?",
+   "questionCount": 0,
+   "checkCount": 3
+  },
+  {
+   "id": "2A-7",
+   "lesson": "2A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "2A.7 — Descreva Sua Mesa & Treino de /ð/ e /θ/",
+   "questionCount": 0,
+   "checkCount": 3
+  },
+  {
+   "id": "2A-8",
+   "lesson": "2A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "2A.8 — Mesas do Clube: Neat ou Messy?",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "2A-9",
+   "lesson": "2A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "2A.9 — Pronúncia: Final -s/-es (/ɪz/) e Sons de th (/ð/ vs /θ/)",
+   "questionCount": 14,
+   "checkCount": 0
+  },
+  {
+   "id": "2B-1",
+   "lesson": "2B",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "2B.1 — Sunset Avenue Art Walk",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "2B-2",
+   "lesson": "2B",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "2B.2 — Quem é no Mural do Clube?",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "2B-3",
+   "lesson": "2B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "2B.3 — Posição e Invariabilidade dos Adjetivos",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "2B-4",
+   "lesson": "2B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "2B.4 — Cores, Opostos e Modificadores (very / really)",
+   "questionCount": 13,
+   "checkCount": 0
+  },
+  {
+   "id": "2B-5",
+   "lesson": "2B",
+   "skill": "writing",
+   "mode": "open",
+   "title": "2B.5 — Produção Escrita: Retrato de Alguém ou Personagem",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "2B-6",
+   "lesson": "2B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "2B.6 — Jogo: Adivinhe Quem É! (Até 10 Perguntas)",
+   "questionCount": 0,
+   "checkCount": 3
+  },
+  {
+   "id": "2B-7",
+   "lesson": "2B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "2B.7 — Desafio de Cores, Opostos e Very / Really",
+   "questionCount": 0,
+   "checkCount": 3
+  },
+  {
+   "id": "2B-8",
+   "lesson": "2B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "2B.8 — Visitantes da Mostra Colors & Portraits",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "2B-9",
+   "lesson": "2B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "2B.9 — Pronúncia: Vogais Curtas e Longas (/ɪ/, /i/, /ɑ/, /ɔ/, /ʊ/, /u/)",
+   "questionCount": 8,
+   "checkCount": 0
+  },
+  {
+   "id": "2C-1",
+   "lesson": "2C",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "2C.1 — 5 Dicas para um Passeio Tranquilo com o Clube",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "2C-2",
+   "lesson": "2C",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "2C.2 — Guia de Placas e Avisos do Passeio",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "2C-3",
+   "lesson": "2C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "2C.3 — Imperativos (+ / –) e Sugestões com Let's",
+   "questionCount": 8,
+   "checkCount": 0
+  },
+  {
+   "id": "2C-4",
+   "lesson": "2C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "2C.4 — Sentimentos e Estados com o Verbo be",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "2C-5",
+   "lesson": "2C",
+   "skill": "writing",
+   "mode": "open",
+   "title": "2C.5 — Produção Escrita: Mini-Guia do Passeio do Clube",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "2C-6",
+   "lesson": "2C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "2C.6 — Mini-Diálogos: \"What's the matter?\"",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "2C-7",
+   "lesson": "2C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "2C.7 — Connected Speech & Simulação de GPS",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "2C-8",
+   "lesson": "2C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "2C.8 — A Viagem do Sunrise Club (4 Cenas)",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "2C-9",
+   "lesson": "2C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "2C.9 — Ditado (Connected Speech) & Sons /æ/ vs /ʌ/",
+   "questionCount": 12,
+   "checkCount": 0
+  },
+  {
+   "id": "3A-1",
+   "lesson": "3A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "3A.1 — Blog da Clara: Things I Love About Harbor Bay",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "3A-2",
+   "lesson": "3A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "3A.2 — Mitos vs. Realidade no Mural do Clube",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "3A-3",
+   "lesson": "3A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "3A.3 — Verb Phrases e Simple Present (+ / –)",
+   "questionCount": 8,
+   "checkCount": 0
+  },
+  {
+   "id": "3A-4",
+   "lesson": "3A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "3A.4 — 3ª Pessoa do Singular & Correção de Erros",
+   "questionCount": 8,
+   "checkCount": 0
+  },
+  {
+   "id": "3A-5",
+   "lesson": "3A",
+   "skill": "writing",
+   "mode": "open",
+   "title": "3A.5 — Produção Escrita: Meus Hábitos e os de Alguém Próximo",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "3A-6",
+   "lesson": "3A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "3A.6 — Desafio de Verb Phrases (+ / – / 3ª Pessoa)",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "3A-7",
+   "lesson": "3A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "3A.7 — O Que Você Ama na Sua Cidade & Sons /s/, /z/, /ɪz/",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "3A-8",
+   "lesson": "3A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "3A.8 — Visitantes do Clube: Rotina e Vida na Cidade",
+   "questionCount": 0,
+   "checkCount": 0
+  },
+  {
+   "id": "3A-9",
+   "lesson": "3A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "3A.9 — Pronúncia: Final -s/-es e Vogais dos Verbos",
+   "questionCount": 11,
+   "checkCount": 0
+  },
+  {
+   "id": "3B-1",
+   "lesson": "3B",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "3B.1 — Debate do Clube: Uniforms — For or Against?",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "3B-2",
+   "lesson": "3B",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "3B.2 — Rotinas Profissionais & Preposições (a/an/for/in/at)",
+   "questionCount": 8,
+   "checkCount": 0
+  },
+  {
+   "id": "3B-3",
+   "lesson": "3B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "3B.3 — Perguntas no Simple Present (Do / Does)",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "3B-4",
+   "lesson": "3B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "3B.4 — Do / Does vs. Is / Are & Terminações -er / -or",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "3B-5",
+   "lesson": "3B",
+   "skill": "writing",
+   "mode": "open",
+   "title": "3B.5 — Produção Escrita: Ocupação, Rotina e Perguntas",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "3B-6",
+   "lesson": "3B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "3B.6 — Jogo: \"Guess the Job!\"",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "3B-7",
+   "lesson": "3B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "3B.7 — Entrevista de Rotina & Treino do Som /ər/",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "3B-8",
+   "lesson": "3B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "3B.8 — Career Night: \"Her Job, His Job\"",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "3B-9",
+   "lesson": "3B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "3B.9 — Pronúncia: Som /ər/ (Odd One Out) & Word Stress em Profissões",
+   "questionCount": 10,
+   "checkCount": 0
+  },
+  {
+   "id": "3C-1",
+   "lesson": "3C",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "3C.1 — 4 Dicas para um Bom Perfil no Clube",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "3C-2",
+   "lesson": "3C",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "3C.2 — Guia de Cafeterias do Bairro & Horários",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "3C-3",
+   "lesson": "3C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "3C.3 — Ordem das Palavras em Perguntas (QuASI e Verbo be)",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "3C-4",
+   "lesson": "3C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "3C.4 — Question Words & Pedido no Sunrise Café",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "3C-5",
+   "lesson": "3C",
+   "skill": "writing",
+   "mode": "open",
+   "title": "3C.5 — Produção Escrita: Personal Profile no Mural do Clube",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "3C-6",
+   "lesson": "3C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "3C.6 — Entrevista Pessoal & Showing Interest",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "3C-7",
+   "lesson": "3C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "3C.7 — Role-play: Pedido no Sunrise Café & Horários",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "3C-8",
+   "lesson": "3C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "3C.8 — Primeiro Encontro no Sunrise Café",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "3C-9",
+   "lesson": "3C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "3C.9 — Pronúncia: Vogais das Question Words & Sentence Stress",
+   "questionCount": 11,
+   "checkCount": 0
+  },
+  {
+   "id": "4A-1",
+   "lesson": "4A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "4A.1 — A Árvore da Família Vega",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "4A-2",
+   "lesson": "4A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "4A.2 — Mural da Exposição: Possessivo 's vs. is & Whose vs. Who's",
+   "questionCount": 8,
+   "checkCount": 0
+  },
+  {
+   "id": "4A-3",
+   "lesson": "4A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "4A.3 — Ordem com Possessivo 's e Posição do Apóstrofo",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "4A-4",
+   "lesson": "4A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "4A.4 — Definições de Família & Respostas com Whose...?",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "4A-5",
+   "lesson": "4A",
+   "skill": "writing",
+   "mode": "open",
+   "title": "4A.5 — Produção Escrita: Minha Família ou Pessoas Próximas",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "4A-6",
+   "lesson": "4A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "4A.6 — Mostre Suas Fotos: Perguntas Sobre a Família",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "4A-7",
+   "lesson": "4A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "4A.7 — Jogo \"Whose...?\" & Os 4 Sons da Letra o",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "4A-8",
+   "lesson": "4A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "4A.8 — Fotos no Celular: A Família da Luna",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "4A-9",
+   "lesson": "4A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "4A.9 — Pronúncia: Os 4 Sons da Letra o & Sons do Possessivo 's",
+   "questionCount": 10,
+   "checkCount": 0
+  },
+  {
+   "id": "4B-1",
+   "lesson": "4B",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "4B.1 — A Day in the Life of Chef Mateo",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "4B-2",
+   "lesson": "4B",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "4B.2 — A Student's Life: Easy or Busy? (have / go / get / take / do)",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "4B-3",
+   "lesson": "4B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "4B.3 — Preposições de Tempo (in/on/at) e Lugar (at/in/to/home)",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "4B-4",
+   "lesson": "4B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "4B.4 — Sequência Lógica & Conectores (then, after, before, during, from, to)",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "4B-5",
+   "lesson": "4B",
+   "skill": "writing",
+   "mode": "open",
+   "title": "4B.5 — Produção Escrita: My Favorite Day of the Week",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "4B-6",
+   "lesson": "4B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "4B.6 — Entrevista: Typical Weekday",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "4B-7",
+   "lesson": "4B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "4B.7 — Comparando Rotinas & Treino de Linking",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "4B-8",
+   "lesson": "4B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "4B.8 — Entrevista com Clara: Um Dia Corrido",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "4B-9",
+   "lesson": "4B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "4B.9 — Pronúncia: Ditado com Linking & Sentence Stress",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "4C-1",
+   "lesson": "4C",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "4C.1 — Entrevista: Helena, 92 Anos e Cheia de Energia",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "4C-2",
+   "lesson": "4C",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "4C.2 — The Secrets of a Long, Healthy Life",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "4C-3",
+   "lesson": "4C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "4C.3 — Posição dos Advérbios e Expressões de Frequência",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "4C-4",
+   "lesson": "4C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "4C.4 — The Time Quiz & Frequência de Kenji e Priya",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "4C-5",
+   "lesson": "4C",
+   "skill": "writing",
+   "mode": "open",
+   "title": "4C.5 — Produção Escrita: My Healthy (or Busy!) Lifestyle",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "4C-6",
+   "lesson": "4C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "4C.6 — Questionário: \"Short Life, Long Life?\"",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "4C-7",
+   "lesson": "4C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "4C.7 — Frases Verdadeiras & Pronúncia da Letra h",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "4C-8",
+   "lesson": "4C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "4C.8 — Rádio do Healthy Club: Marta e Bruno",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "4C-9",
+   "lesson": "4C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "4C.9 — Pronúncia: Letra h (/h/ vs. h Mudo em hour)",
+   "questionCount": 8,
+   "checkCount": 0
+  },
+  {
+   "id": "5A-1",
+   "lesson": "5A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "5A.1 — Audition Day at the Sunrise Club",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "5A-2",
+   "lesson": "5A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "5A.2 — Onde Estão os Ex-Vencedores do Talent Night?",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "5A-3",
+   "lesson": "5A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "5A.3 — Verb Phrases & Pedidos com Can you...?",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "5A-4",
+   "lesson": "5A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "5A.4 — Correção de Erros com can / can't & Regras",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "5A-5",
+   "lesson": "5A",
+   "skill": "writing",
+   "mode": "open",
+   "title": "5A.5 — Produção Escrita: Inscrição no Sunrise Talent Night",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "5A-6",
+   "lesson": "5A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "5A.6 — Questionário: \"Do You Have a Hidden Talent?\"",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "5A-7",
+   "lesson": "5A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "5A.7 — Pedidos Educados & Ritmo (can vs. can't)",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "5A-8",
+   "lesson": "5A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "5A.8 — 5 Minidiálogos com can / can't",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "5A-9",
+   "lesson": "5A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "5A.9 — Pronúncia: can vs. can't & Vogais /æ/ vs. /ɑr/",
+   "questionCount": 12,
+   "checkCount": 0
+  },
+  {
+   "id": "5B-1",
+   "lesson": "5B",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "5B.1 — My Noisy Building!",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "5B-2",
+   "lesson": "5B",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "5B.2 — Diálogo da Madrugada: \"Why Can't We Sleep?\"",
+   "questionCount": 3,
+   "checkCount": 0
+  },
+  {
+   "id": "5B-3",
+   "lesson": "5B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "5B.3 — Ordem no Present Continuous & Ortografia do -ing",
+   "questionCount": 9,
+   "checkCount": 0
+  },
+  {
+   "id": "5B-4",
+   "lesson": "5B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "5B.4 — Ligação no Apartamento: Complete no Present Continuous",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "5B-5",
+   "lesson": "5B",
+   "skill": "writing",
+   "mode": "open",
+   "title": "5B.5 — Produção Escrita: O Que Está Acontecendo Agora?",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "5B-6",
+   "lesson": "5B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "5B.6 — Jogo: \"Spot the Differences\" nos Apartamentos",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "5B-7",
+   "lesson": "5B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "5B.7 — Vizinhança & Treino Oral do Som /ŋ/",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "5B-8",
+   "lesson": "5B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "5B.8 — Regras Rígidas de Silêncio no Condomínio",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "5B-9",
+   "lesson": "5B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "5B.9 — Pronúncia: Som /ŋ/ (Pares) & Tipos de Barulho",
+   "questionCount": 8,
+   "checkCount": 0
+  },
+  {
+   "id": "5C-1",
+   "lesson": "5C",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "5C.1 — Guia Turístico: What to Do in Harbor Bay",
+   "questionCount": 3,
+   "checkCount": 0
+  },
+  {
+   "id": "5C-2",
+   "lesson": "5C",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "5C.2 — Shopping at Harbor Open-Air Mall & Roupas",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "5C-3",
+   "lesson": "5C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "5C.3 — Simple Present vs. Present Continuous",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "5C-4",
+   "lesson": "5C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "5C.4 — Clima, Estações & Na Loja de Roupas",
+   "questionCount": 8,
+   "checkCount": 0
+  },
+  {
+   "id": "5C-5",
+   "lesson": "5C",
+   "skill": "writing",
+   "mode": "open",
+   "title": "5C.5 — Produção Escrita: 3 Mini-Posts de Viagem",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "5C-6",
+   "lesson": "5C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "5C.6 — Entrevista: Rotina vs. Agora & Clima",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "5C-7",
+   "lesson": "5C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "5C.7 — Role-play: Loja de Roupas & Desculpas",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "5C-8",
+   "lesson": "5C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "5C.8 — Clima nas 4 Estações & Encontro no Mirante",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "5C-9",
+   "lesson": "5C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "5C.9 — Word Stress em Pontos Turísticos & Escolha de Passeio",
+   "questionCount": 10,
+   "checkCount": 0
+  },
+  {
+   "id": "6A-1",
+   "lesson": "6A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "6A.1 — Catálogo do Sunrise Book Club",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "6A-2",
+   "lesson": "6A",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "6A.2 — Conto: \"Maya's Phone\" (Partes 1 e 2)",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "6A-3",
+   "lesson": "6A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "6A.3 — Pronomes Objeto (me, you, him, her, it, us, them)",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "6A-4",
+   "lesson": "6A",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "6A.4 — Linguagem de Telefone & Reescrita com Pronomes",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "6A-5",
+   "lesson": "6A",
+   "skill": "writing",
+   "mode": "open",
+   "title": "6A.5 — Produção Escrita: End the Story! (\"Maya's Phone\")",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "6A-6",
+   "lesson": "6A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "6A.6 — Entrevista: Reading in English",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "6A-7",
+   "lesson": "6A",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "6A.7 — Role-play de Telefonema & Vogais /aɪ/, /i/, /ɪ/",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "6A-8",
+   "lesson": "6A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "6A.8 — Telefonema: A Bolsa Esquecida com Chaves",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "6A-9",
+   "lesson": "6A",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "6A.9 — Pronúncia: Intruso Vocálico (/aɪ/, /i/, /ɪ/) & Pares Mínimos",
+   "questionCount": 7,
+   "checkCount": 0
+  },
+  {
+   "id": "6B-1",
+   "lesson": "6B",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "6B.1 — Leitura: Sunrise Club Annual Calendar",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "6B-2",
+   "lesson": "6B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "6B.2 — Vocabulário: Meses e Números Ordinais",
+   "questionCount": 12,
+   "checkCount": 0
+  },
+  {
+   "id": "6B-3",
+   "lesson": "6B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "6B.3 — Gramática: Preposições in e on com datas",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "6B-4",
+   "lesson": "6B",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "6B.4 — Gramática: love / like / don't mind / hate + -ing",
+   "questionCount": 10,
+   "checkCount": 0
+  },
+  {
+   "id": "6B-5",
+   "lesson": "6B",
+   "skill": "writing",
+   "mode": "open",
+   "title": "6B.5 — Produção Escrita: Meu Aniversário & Preferências",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "6B-6",
+   "lesson": "6B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "6B.6 — Entrevista: Datas e Aniversários",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "6B-7",
+   "lesson": "6B",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "6B.7 — Conversa: What Do You Like Doing?",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "6B-8",
+   "lesson": "6B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "6B.8 — Entrevista: Weekend Habits & Birthdays",
+   "questionCount": 3,
+   "checkCount": 0
+  },
+  {
+   "id": "6B-9",
+   "lesson": "6B",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "6B.9 — Pronúncia: Sílaba Tônica nos Meses (word stress)",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "6C-1",
+   "lesson": "6C",
+   "skill": "reading",
+   "mode": "graded",
+   "title": "6C.1 — Leitura: Sunrise Youth Orchestra",
+   "questionCount": 4,
+   "checkCount": 0
+  },
+  {
+   "id": "6C-2",
+   "lesson": "6C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "6C.2 — Vocabulário: Música & Instrumentos",
+   "questionCount": 11,
+   "checkCount": 0
+  },
+  {
+   "id": "6C-3",
+   "lesson": "6C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "6C.3 — Gramática: be vs. do em frases e perguntas",
+   "questionCount": 6,
+   "checkCount": 0
+  },
+  {
+   "id": "6C-4",
+   "lesson": "6C",
+   "skill": "writing",
+   "mode": "graded",
+   "title": "6C.4 — Respostas Curtas (be vs. do)",
+   "questionCount": 5,
+   "checkCount": 0
+  },
+  {
+   "id": "6C-5",
+   "lesson": "6C",
+   "skill": "writing",
+   "mode": "open",
+   "title": "6C.5 — Produção Escrita: E-mail Informal sobre Música",
+   "questionCount": 1,
+   "checkCount": 0
+  },
+  {
+   "id": "6C-6",
+   "lesson": "6C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "6C.6 — Entrevista: Meu Perfil Musical",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "6C-7",
+   "lesson": "6C",
+   "skill": "speaking",
+   "mode": "practice",
+   "title": "6C.7 — Prática Rápida: Are you...? vs. Do you...?",
+   "questionCount": 0,
+   "checkCount": 2
+  },
+  {
+   "id": "6C-8",
+   "lesson": "6C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "6C.8 — Quiz Musical: Sunrise Music Quiz",
+   "questionCount": 2,
+   "checkCount": 0
+  },
+  {
+   "id": "6C-9",
+   "lesson": "6C",
+   "skill": "listening",
+   "mode": "graded",
+   "title": "6C.9 — Pronúncia: O som /j/ (yacht — yes, music, university)",
+   "questionCount": 3,
+   "checkCount": 0
+  }
+ ]
+}

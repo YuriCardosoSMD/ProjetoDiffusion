@@ -1,5 +1,8 @@
 node_modules/
+dist/
 .vercel/
 .env*
+!.env.example
+resumo-projeto*.md
 .DS_Store
 Thumbs.db
