@@ -24,8 +24,26 @@ img/
 │   └── sunrise-habits.webp
 ├── 3B/
 │   └── career-night.webp
-└── 3C/
-    └── sunrise-cafe.webp
+├── 3C/
+│   └── sunrise-cafe.webp
+├── 4A/
+│   └── family-photo-day.webp
+├── 4B/
+│   └── sunrise-bistro.webp
+├── 4C/
+│   └── healthy-club.webp
+├── 5A/
+│   └── talent-night.webp
+├── 5B/
+│   └── sunrise-apartments.webp
+├── 5C/
+│   └── harbor-bay-store.webp
+├── 6A/
+│   └── sunrise-book-club.webp
+├── 6B/
+│   └── sunrise-calendar.webp
+└── 6C/
+    └── sunrise-youth-orchestra.webp
 ```
 
 ## Como usar no HTML

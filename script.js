@@ -34,7 +34,7 @@
   var OPEN_ANSWER_MAX_LEN = 10000;
   var FEEDBACK_MAX_LEN = 3000;
 
-  var LESSON_ORDER = ['1A', '1B', '1C', '2A', '2B', '2C', '3A', '3B', '3C'];
+  var LESSON_ORDER = ['1A', '1B', '1C', '2A', '2B', '2C', '3A', '3B', '3C', '4A', '4B', '4C', '5A', '5B', '5C', '6A', '6B', '6C'];
   var SKILL_LABELS = { reading: 'Reading', writing: 'Writing', speaking: 'Speaking', listening: 'Listening' };
   var MODE_LABELS = { graded: 'Avaliada', open: 'Produ\u00E7\u00E3o escrita', practice: 'Pr\u00E1tica em aula' };
 
@@ -42,9 +42,9 @@
     { num: 1, btnId: 'box-u1', lessons: ['1A', '1B', '1C'] },
     { num: 2, btnId: 'box-u2', lessons: ['2A', '2B', '2C'] },
     { num: 3, btnId: 'box-u3', lessons: ['3A', '3B', '3C'] },
-    { num: 4, btnId: 'box-u4', lessons: [] },
-    { num: 5, btnId: 'box-u5', lessons: [] },
-    { num: 6, btnId: 'box-u6', lessons: [] }
+    { num: 4, btnId: 'box-u4', lessons: ['4A', '4B', '4C'] },
+    { num: 5, btnId: 'box-u5', lessons: ['5A', '5B', '5C'] },
+    { num: 6, btnId: 'box-u6', lessons: ['6A', '6B', '6C'] }
   ];
 
   var OPT_LISTS = {
@@ -201,7 +201,91 @@
       ['now', 'now (/a\u028A/)'],
       ['ten', 'ten (/\u025B/)'],
       ['there', 'there (/\u025Br/)']
-    ]
+    ],
+    'family-4a': [
+      'aunt', 'brother', 'brother-in-law', 'cousin', 'daughter', 'father',
+      'grandfather', 'grandmother', 'grandparents', 'husband', 'mother',
+      'nephew', 'niece', 'parents', 'sister', 'sister-in-law', 'son', 'uncle', 'wife'
+    ],
+    'whose-whos-4a': ['Whose', "Who's"],
+    's-type-4a': [
+      ['poss', "Possessivo ('s)"],
+      ['is', 'Verbo is (contra\u00E7\u00E3o)']
+    ],
+    'o-sounds-4a': [
+      ['up', '/\u028C/ (up \u2014 son, come)'],
+      ['phone', '/o\u028A/ (phone \u2014 home, go)'],
+      ['clock', '/\u0251/ (clock \u2014 job, hot)'],
+      ['boot', '/u/ (boot \u2014 do, who)']
+    ],
+    'poss-s-4a': [
+      ['s', '/s/ (Mark\'s, Kate\'s)'],
+      ['z', '/z/ (Dora\'s, Andy\'s)'],
+      ['iz', '/\u026Az/ (Grace\'s, Charles\'s)']
+    ],
+    'prep-time-4b': ['in', 'on', 'at'],
+    'prep-place-4b': [
+      ['at', 'at'],
+      ['in', 'in'],
+      ['to', 'to'],
+      ['none', '\u2014 (sem preposi\u00E7\u00E3o)']
+    ],
+    'routine-verbs-4b': ['have', 'go', 'get', 'take', 'do'],
+    'connectors-4b': ['then', 'after', 'before', 'during', 'from', 'to'],
+    'freq-adv-4c': ['always', 'usually', 'often', 'sometimes', 'hardly ever', 'never'],
+    'freq-expr-4c': ['every', 'once', 'twice', 'three times'],
+    'h-sound-4c': [
+      ['h', '/h/ (pronunciado)'],
+      ['silent', 'mudo (n\u00E3o pronuncia)']
+    ],
+    'h-words-4c': ['half', 'happy', 'hardly', 'here', 'high', 'hour', 'how', 'hurry'],
+    'can-use-5a': [
+      ['ability', 'Habilidade'],
+      ['possibility', 'Possibilidade'],
+      ['permission', 'Permiss\u00E3o / Proibi\u00E7\u00E3o'],
+      ['request', 'Pedido']
+    ],
+    'verbs-5a': ['buy', 'find', 'hear', 'help', 'look for', 'play', 'run', 'talk'],
+    'can-cant-5a': ['can', "can't"],
+    'vowels-5a': [
+      ['ae', '/\u00E6/ (cat \u2014 bad, have)'],
+      ['ar', '/\u0251r/ (car \u2014 park, card)']
+    ],
+    'noise-5b': [
+      'barking dog',
+      'loud TV',
+      'loud music / instruments',
+      'crying baby'
+    ],
+    'weather-5c': ['sunny', 'hot', 'cloudy', 'windy', 'foggy', 'cold', 'raining', 'snowing'],
+    'seasons-5c': ['spring', 'summer', 'fall', 'winter'],
+    'clothes-5c': ['a jacket', 'a shirt', 'a T-shirt', 'a skirt', 'a sweater', 'jeans', 'shoes', 'pants'],
+    'store-5c': [
+      'Can I help you?',
+      'What size is this shirt?',
+      'Where can I try it on?',
+      'The changing rooms are over there.',
+      'How much is it?'
+    ],
+    'obj-pronouns-6a': ['me', 'you', 'him', 'her', 'it', 'us', 'them'],
+    'phone-6a': ['answer', "It's", 'message', 'Press', 'there', 'this', 'wrong'],
+    'vowels-6a': [
+      ['ai', '/a\u026A/ (bike \u2014 I, my)'],
+      ['i', '/i/ (tree \u2014 he, me)'],
+      ['i1', '/\u026A/ (fish \u2014 him, it)']
+    ],
+    'months-6b': [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ],
+    'ordinals-6b': [
+      'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'eighth',
+      'ninth', 'twelfth', 'twentieth', 'twenty-first', 'thirty-first'
+    ],
+    'in-on-6b': ['in', 'on'],
+    'like-scale-6b': ['love', 'like', "don't mind", "don't like", 'hate'],
+    'be-do-6c': ['am', 'is', 'are', "isn't", "aren't", 'do', 'does', "don't", "doesn't"],
+    'music-6c': ['concert', 'download', 'fan club', 'go dancing', 'karaoke', 'lyrics', 'orchestra']
   };
 
   /* ---------- Utilitários gerais, DOM e validações de formulário ---------- */
@@ -2207,7 +2291,10 @@
     var subjectMap = {
       '1A': 'box-1a', '1B': 'box-1b', '1C': 'box-1c',
       '2A': 'box-2a', '2B': 'box-2b', '2C': 'box-2c',
-      '3A': 'box-3a', '3B': 'box-3b', '3C': 'box-3c'
+      '3A': 'box-3a', '3B': 'box-3b', '3C': 'box-3c',
+      '4A': 'box-4a', '4B': 'box-4b', '4C': 'box-4c',
+      '5A': 'box-5a', '5B': 'box-5b', '5C': 'box-5c',
+      '6A': 'box-6a', '6B': 'box-6b', '6C': 'box-6c'
     };
     Object.keys(subjectMap).forEach(function (lessonCode) {
       var btn = document.getElementById(subjectMap[lessonCode]);
@@ -3050,7 +3137,7 @@
       var main = el('span', 'student-row-main');
       main.appendChild(el('strong', null, s.name));
       main.appendChild(el('span', 'student-row-meta', s.code + ' \u2022 ' +
-        (p.current ? 'Unidade ' + parseInt(p.current, 10) + ' \u2022 Assunto ' + p.current : 'Unidades dispon\u00EDveis conclu\u00EDdas') + ' \u2022 ' +
+        (p.current ? 'Unidade ' + parseInt(p.current, 10) + ' \u2022 Assunto ' + p.current : 'Curso conclu\u00EDdo (Unidades 1 a 6)') + ' \u2022 ' +
         p.done + '/' + p.total + ' atividades (' + pct + '%)'));
       a.appendChild(main);
       var side = el('span', 'student-row-side');
@@ -3208,7 +3295,7 @@
       (p.last ? ' \u2022 \u00DAltima entrega: ' + formatDate(p.last) : ' \u2022 Nenhuma entrega ainda')));
     var grid = el('div', 'stat-grid');
     [
-      ['Onde est\u00E1', p.current ? 'Unidade ' + parseInt(p.current, 10) + ' \u2022 Assunto ' + p.current : 'Unidades dispon\u00EDveis conclu\u00EDdas'],
+      ['Onde est\u00E1', p.current ? 'Unidade ' + parseInt(p.current, 10) + ' \u2022 Assunto ' + p.current : 'Curso conclu\u00EDdo (Unidades 1 a 6)'],
       ['Pr\u00F3xima atividade', p.next ? p.next.title : '\u2014'],
       ['Atividades feitas', p.done + ' de ' + p.total],
       ['M\u00E9dia (avaliadas)', p.gradedTotal ? Math.round(p.gradedSum / p.gradedTotal * 100) + '%' : '\u2014'],
@@ -4150,7 +4237,16 @@
       'box-2c': '#/licao/2C',
       'box-3a': '#/licao/3A',
       'box-3b': '#/licao/3B',
-      'box-3c': '#/licao/3C'
+      'box-3c': '#/licao/3C',
+      'box-4a': '#/licao/4A',
+      'box-4b': '#/licao/4B',
+      'box-4c': '#/licao/4C',
+      'box-5a': '#/licao/5A',
+      'box-5b': '#/licao/5B',
+      'box-5c': '#/licao/5C',
+      'box-6a': '#/licao/6A',
+      'box-6b': '#/licao/6B',
+      'box-6c': '#/licao/6C'
     };
     Object.keys(navMap).forEach(function (btnId) {
       var btn = document.getElementById(btnId);
@@ -4185,6 +4281,9 @@
     '#/assuntos':           { view: 'assuntos',           title: 'Diffusion \u2014 Unidade 1 (1A \u2013 1C)' },
     '#/assuntos/2':         { view: 'assuntos-2',         title: 'Diffusion \u2014 Unidade 2 (2A \u2013 2C)' },
     '#/assuntos/3':         { view: 'assuntos-3',         title: 'Diffusion \u2014 Unidade 3 (3A \u2013 3C)' },
+    '#/assuntos/4':         { view: 'assuntos-4',         title: 'Diffusion \u2014 Unidade 4 (4A \u2013 4C)' },
+    '#/assuntos/5':         { view: 'assuntos-5',         title: 'Diffusion \u2014 Unidade 5 (5A \u2013 5C)' },
+    '#/assuntos/6':         { view: 'assuntos-6',         title: 'Diffusion \u2014 Unidade 6 (6A \u2013 6C)' },
     '#/licao/1A':           { view: 'licao/1A',           title: 'Diffusion \u2014 Unidade 1 \u2022 1A \u2022 Welcome to the Sunrise Club' },
     '#/licao/1B':           { view: 'licao/1B',           title: 'Diffusion \u2014 Unidade 1 \u2022 1B \u2022 International Week at the Sunrise Club' },
     '#/licao/1C':           { view: 'licao/1C',           title: 'Diffusion \u2014 Unidade 1 \u2022 1C \u2022 Sign-up Day at the Sunrise Club' },
@@ -4193,7 +4292,16 @@
     '#/licao/2C':           { view: 'licao/2C',           title: 'Diffusion \u2014 Unidade 2 \u2022 2C \u2022 Sunrise Club Road Trip: Turn Left!' },
     '#/licao/3A':           { view: 'licao/3A',           title: 'Diffusion \u2014 Unidade 3 \u2022 3A \u2022 Everyday Habits at the Sunrise Club' },
     '#/licao/3B':           { view: 'licao/3B',           title: 'Diffusion \u2014 Unidade 3 \u2022 3B \u2022 Career Night at the Sunrise Club' },
-    '#/licao/3C':           { view: 'licao/3C',           title: 'Diffusion \u2014 Unidade 3 \u2022 3C \u2022 First Coffee at the Sunrise Caf\u00E9' }
+    '#/licao/3C':           { view: 'licao/3C',           title: 'Diffusion \u2014 Unidade 3 \u2022 3C \u2022 First Coffee at the Sunrise Caf\u00E9' },
+    '#/licao/4A':           { view: 'licao/4A',           title: 'Diffusion \u2014 Unidade 4 \u2022 4A \u2022 Family Photo Day at the Sunrise Club' },
+    '#/licao/4B':           { view: 'licao/4B',           title: 'Diffusion \u2014 Unidade 4 \u2022 4B \u2022 A Busy Day at the Sunrise Bistro' },
+    '#/licao/4C':           { view: 'licao/4C',           title: 'Diffusion \u2014 Unidade 4 \u2022 4C \u2022 The Sunrise Club 100-Year Club' },
+    '#/licao/5A':           { view: 'licao/5A',           title: 'Diffusion \u2014 Unidade 5 \u2022 5A \u2022 Sunrise Club Talent Night' },
+    '#/licao/5B':           { view: 'licao/5B',           title: 'Diffusion \u2014 Unidade 5 \u2022 5B \u2022 Sunrise Apartments: Love Your Neighbors!' },
+    '#/licao/5C':           { view: 'licao/5C',           title: 'Diffusion \u2014 Unidade 5 \u2022 5C \u2022 Sun and the City: Harbor Bay & The Club Store' },
+    '#/licao/6A':           { view: 'licao/6A',           title: 'Diffusion \u2014 Unidade 6 \u2022 6A \u2022 Sunrise Book Club & Maya\'s Phone' },
+    '#/licao/6B':           { view: 'licao/6B',           title: 'Diffusion \u2014 Unidade 6 \u2022 6B \u2022 Sunrise Club Calendar & Favorite Times' },
+    '#/licao/6C':           { view: 'licao/6C',           title: 'Diffusion \u2014 Unidade 6 \u2022 6C \u2022 Sunrise Youth Orchestra & Pen Pal Exchange' }
   };
 
   var lastSyncedStudentCode = null;
@@ -4217,10 +4325,10 @@
 
   function normalizeHash(rawHash) {
     if (!rawHash || rawHash === '#' || rawHash === '#/') return '#/login';
-    if (/^#\/licao\/[1-3][abc]$/i.test(rawHash)) {
+    if (/^#\/licao\/[1-6][abc]$/i.test(rawHash)) {
       return '#/licao/' + rawHash.slice(-2).toUpperCase();
     }
-    if (/^#\/assuntos\/([23])$/i.test(rawHash)) {
+    if (/^#\/assuntos\/([2-6])$/i.test(rawHash)) {
       return '#/assuntos/' + rawHash.slice(-1);
     }
     if (/^#\/professor(\/.*)?$/i.test(rawHash)) {
