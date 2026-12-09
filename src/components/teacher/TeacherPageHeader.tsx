@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui';
-import { useApp } from '@/contexts/AppContext';
+import { useApp } from '@/contexts/useApp';
 
 export interface TeacherPageHeaderProps {
   title: string;

@@ -127,6 +127,20 @@ Outros comandos úteis:
 
 ---
 
+## Qualidade de código (lint e testes)
+
+| Comando | O que faz |
+|---|---|
+| `npm run lint` | ESLint em `src/`, `scripts/` e arquivos de config |
+| `npm run lint:fix` | Corrige automaticamente o que for possível |
+| `npm test` | Roda os testes (Vitest) uma vez |
+| `npm run test:watch` | Testes em modo observação |
+| `npm run test:coverage` | Testes + cobertura de `src/services/grading.ts` (relatório em `coverage/`) |
+| `npm run check` | Typecheck + lint + testes — rode antes de cada deploy |
+
+Os testes de `norm()` em `src/services/grading.test.ts` documentam a mesma regra
+da função SQL `public._normalizar_resposta` (migração 008). Se mudar uma, mude a outra.
+
 ## Fluxo de uso e rotas
 
 ### Área do Professor (`/professor`)

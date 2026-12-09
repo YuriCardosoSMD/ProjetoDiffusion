@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -9,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Dialog } from '@/components/ui';
+import { AppContext, type AppContextValue } from '@/contexts/useApp';
 import { courseManifest } from '@/data/lessons';
 import { UNITS_META } from '@/data/units';
 import {
@@ -45,6 +44,7 @@ import {
   rpcGetSessionData,
   rpcLogout,
   rpcResetStudentPin,
+  rpcStudentCheck,
   rpcStudentLogin,
   rpcTeacherChangePassword,
   rpcTeacherLogin,
@@ -80,65 +80,6 @@ interface CacheShape {
   states?: Record<string, ActivityState>;
 }
 
-interface AppContextValue {
-  booting: boolean;
-  session: SessionUser | null;
-  students: Record<string, Student>;
-  states: Record<string, ActivityState>;
-  syncStatus: SyncStatus;
-  pendingOpsCount: number;
-  pausedOwner: OutboxOwner | null;
-  devCompletedUnits: Record<string, boolean>;
-  alert: (msg: string, title?: string) => Promise<void>;
-  confirm: (msg: string, title?: string, danger?: boolean) => Promise<boolean>;
-  loginStudent: (code: string, pin: string) => Promise<void>;
-  loginTeacher: (email: string, password: string) => Promise<void>;
-  signupTeacher: (
-    name: string,
-    email: string,
-    password: string,
-    invite: string,
-  ) => Promise<string>;
-  resetTeacherPassword: (
-    email: string,
-    recoveryKey: string,
-    newPassword: string,
-  ) => Promise<string>;
-  logout: () => Promise<boolean>;
-  refreshSession: (minIntervalMs?: number) => Promise<boolean>;
-  saveStudentActivity: (
-    lessonCode: string,
-    activityId: string,
-    state: ActivityState,
-  ) => void;
-  getActivityState: (lessonCode: string, activityId: string) => ActivityState | null;
-  countCompletedInLesson: (lessonCode: string) => { done: number; total: number };
-  getUnitsStatus: () => UnitStatusInfo[];
-  isUnitAccessible: (unitNum: number) => boolean;
-  toggleDevUnit: (unitNum: number) => void;
-  clearDevUnits: () => void;
-  isDevMode: boolean;
-  createStudent: (name: string, email?: string) => Promise<{ student: Student; pin: string }>;
-  resetStudentPin: (code: string) => Promise<string>;
-  reviewStudentActivity: (
-    code: string,
-    lessonCode: string,
-    activityId: string,
-    review: TeacherReviewPayload,
-    onOffline?: () => void,
-  ) => Promise<void>;
-  reopenStudentActivity: (
-    code: string,
-    lessonCode: string,
-    activityId: string,
-  ) => Promise<void>;
-  resetStudentLesson: (code: string, lessonCode: string) => Promise<{ arquivadas: number }>;
-  changeTeacherPassword: (current: string, next: string) => Promise<void>;
-  generateNewRecoveryKey: (password: string) => Promise<string>;
-  refreshTeacherData: (force?: boolean) => Promise<boolean>;
-}
-
-const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [booting, setBooting] = useState(true);
@@ -588,7 +529,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       try {
         await loadSessionFromServer(saved.token);
-        if (!cancelled) flushOutbox();
+        // Via ref: o boot roda uma única vez e não deve depender de flushOutbox.
+        if (!cancelled) flushOutboxRef.current();
       } catch (err) {
         if (cancelled) return;
         if (errorHas(err, 'SESSAO_INVALIDA')) {
@@ -871,6 +813,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const merged = cloneJson(state) as ActivityState & { score?: unknown; total?: unknown };
       delete merged.score;
       delete merged.total;
+      delete merged.correcao; // a correção é calculada só no servidor
       TEACHER_REVIEW_FIELDS.forEach((f) => {
         delete merged[f];
       });
@@ -881,6 +824,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           }
         });
       }
+
+      // Envio final: depois que a fila sincronizar, recarrega do servidor
+      // para receber `correcao` (nota + respostas esperadas das erradas).
+      if (merged.done) needsServerReloadRef.current = true;
 
       void enqueue(
         'aluno_salvar',
@@ -994,6 +941,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
     },
     [pauseForExpiredSession],
+  );
+
+  const checkStudentActivity = useCallback(
+    async (
+      lessonCode: string,
+      activityId: string,
+      vals: string[],
+    ): Promise<{ score: number; total: number }> => {
+      const sess = sessionRef.current;
+      if (!sess || sess.role !== 'student' || !sess.code || !sess.token) {
+        throw { message: 'SESSAO_INVALIDA', code: 'APP' } satisfies DbErrorLike;
+      }
+      const markChecked = () => {
+        const k = stateKey(sess.code ?? '', lessonCode, activityId);
+        const nextStates = { ...statesRef.current };
+        nextStates[k] = { ...(nextStates[k] ?? { done: false }), checked: true };
+        statesRef.current = nextStates;
+        setStates(nextStates);
+        persistCache(studentsRef.current, nextStates);
+      };
+      try {
+        const res = await withAuthErrorCheck(
+          rpcStudentCheck(sess.token, lessonCode, activityId, vals),
+        );
+        markChecked();
+        return res;
+      } catch (err) {
+        // Verificação já consumida (ex.: em outro aparelho): reflete localmente.
+        if (errorHas(err, 'VERIFICACAO_JA_USADA')) markChecked();
+        throw err;
+      }
+    },
+    [persistCache, withAuthErrorCheck],
   );
 
   const createStudent = useCallback(
@@ -1151,6 +1131,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     logout,
     refreshSession,
     saveStudentActivity,
+    checkStudentActivity,
     getActivityState,
     countCompletedInLesson,
     getUnitsStatus,
@@ -1193,15 +1174,4 @@ export function AppProvider({ children }: { children: ReactNode }) {
       )}
     </AppContext.Provider>
   );
-}
-
-export function useApp(): AppContextValue {
-  const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useApp deve ser usado dentro de <AppProvider>.');
-  return ctx;
-}
-
-export function useDialog() {
-  const { alert, confirm } = useApp();
-  return { alert, confirm };
 }

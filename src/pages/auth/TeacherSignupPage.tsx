@@ -11,7 +11,7 @@ import {
   Input,
   PasswordInput,
 } from '@/components/ui';
-import { useApp } from '@/contexts/AppContext';
+import { useApp } from '@/contexts/useApp';
 import {
   EMAIL_MAX_LEN,
   NAME_MAX_LEN,

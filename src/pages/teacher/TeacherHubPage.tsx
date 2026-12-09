@@ -11,7 +11,7 @@ import {
 import { AppShell } from '@/components/layout';
 import { TeacherPageHeader } from '@/components/teacher/TeacherPageHeader';
 import { Badge, Card, CardContent, CardHeader } from '@/components/ui';
-import { useApp } from '@/contexts/AppContext';
+import { useApp } from '@/contexts/useApp';
 import {
   collectPendingItems,
   getStudentsOfTeacher,

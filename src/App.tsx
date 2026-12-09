@@ -1,23 +1,56 @@
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
-import { AppProvider, useApp } from '@/contexts/AppContext';
+import { AppProvider } from '@/contexts/AppContext';
+import { useApp } from '@/contexts/useApp';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RecoverPasswordPage } from '@/pages/auth/RecoverPasswordPage';
 import { TeacherSignupPage } from '@/pages/auth/TeacherSignupPage';
-import { LessonPage } from '@/pages/student/LessonPage';
-import { UnitTopicsPage } from '@/pages/student/UnitTopicsPage';
-import { UnitsPage } from '@/pages/student/UnitsPage';
-import { GabaritosPage } from '@/pages/teacher/GabaritosPage';
-import { NewStudentPage } from '@/pages/teacher/NewStudentPage';
-import { PendingReviewsPage } from '@/pages/teacher/PendingReviewsPage';
-import { StudentDetailPage } from '@/pages/teacher/StudentDetailPage';
-import { StudentLessonPage } from '@/pages/teacher/StudentLessonPage';
-import { StudentUnitPage } from '@/pages/teacher/StudentUnitPage';
-import { StudentsPage } from '@/pages/teacher/StudentsPage';
-import { TeacherAccountPage } from '@/pages/teacher/TeacherAccountPage';
-import { TeacherHubPage } from '@/pages/teacher/TeacherHubPage';
 import { audioManager } from '@/services/audio';
+
+/* ---------- Páginas carregadas sob demanda (code splitting) ----------
+ * Login, cadastro e recuperação ficam no pacote principal (primeira tela).
+ * Páginas do aluno e do professor viram chunks separados, baixados só
+ * quando a rota é acessada. Assim o gabarito e as telas do professor
+ * não são enviados para quem abre o login ou a área do aluno.
+ */
+const UnitsPage = lazy(() =>
+  import('@/pages/student/UnitsPage').then((m) => ({ default: m.UnitsPage })),
+);
+const UnitTopicsPage = lazy(() =>
+  import('@/pages/student/UnitTopicsPage').then((m) => ({ default: m.UnitTopicsPage })),
+);
+const LessonPage = lazy(() =>
+  import('@/pages/student/LessonPage').then((m) => ({ default: m.LessonPage })),
+);
+
+const TeacherHubPage = lazy(() =>
+  import('@/pages/teacher/TeacherHubPage').then((m) => ({ default: m.TeacherHubPage })),
+);
+const NewStudentPage = lazy(() =>
+  import('@/pages/teacher/NewStudentPage').then((m) => ({ default: m.NewStudentPage })),
+);
+const StudentsPage = lazy(() =>
+  import('@/pages/teacher/StudentsPage').then((m) => ({ default: m.StudentsPage })),
+);
+const PendingReviewsPage = lazy(() =>
+  import('@/pages/teacher/PendingReviewsPage').then((m) => ({ default: m.PendingReviewsPage })),
+);
+const GabaritosPage = lazy(() =>
+  import('@/pages/teacher/GabaritosPage').then((m) => ({ default: m.GabaritosPage })),
+);
+const TeacherAccountPage = lazy(() =>
+  import('@/pages/teacher/TeacherAccountPage').then((m) => ({ default: m.TeacherAccountPage })),
+);
+const StudentDetailPage = lazy(() =>
+  import('@/pages/teacher/StudentDetailPage').then((m) => ({ default: m.StudentDetailPage })),
+);
+const StudentUnitPage = lazy(() =>
+  import('@/pages/teacher/StudentUnitPage').then((m) => ({ default: m.StudentUnitPage })),
+);
+const StudentLessonPage = lazy(() =>
+  import('@/pages/teacher/StudentLessonPage').then((m) => ({ default: m.StudentLessonPage })),
+);
 
 function BootLoader() {
   return (
@@ -102,10 +135,18 @@ function RouteEffects() {
       document.title = 'Diffusion — Portal de Aulas de Inglês';
     }
 
-    const timer = window.setTimeout(() => {
+    // Com lazy loading, o <h1> pode ainda não existir: tenta por até ~1,5 s.
+    let tries = 0;
+    let timer = 0;
+    const focusH1 = () => {
       const h1 = document.querySelector<HTMLElement>('main h1, header h1');
-      if (h1) h1.focus({ preventScroll: true });
-    }, 30);
+      if (h1) {
+        h1.focus({ preventScroll: true });
+      } else if (tries++ < 50) {
+        timer = window.setTimeout(focusH1, 30);
+      }
+    };
+    timer = window.setTimeout(focusH1, 30);
 
     return () => window.clearTimeout(timer);
   }, [pathname]);
@@ -118,6 +159,7 @@ export function App() {
     <AppProvider>
       <BrowserRouter>
         <RouteEffects />
+        <Suspense fallback={<BootLoader />}>
         <Routes>
           <Route
             path="/login"
@@ -249,6 +291,7 @@ export function App() {
           <Route path="/" element={<SmartHomeRedirect />} />
           <Route path="*" element={<SmartHomeRedirect />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AppProvider>
   );

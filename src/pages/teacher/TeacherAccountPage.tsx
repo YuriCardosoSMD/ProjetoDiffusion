@@ -12,7 +12,7 @@ import {
   CardHeader,
   PasswordInput,
 } from '@/components/ui';
-import { useApp, useDialog } from '@/contexts/AppContext';
+import { useApp, useDialog } from '@/contexts/useApp';
 import { PASSWORD_MAX_LEN, validatePasswordInput } from '@/lib/validation';
 import { friendlyDbError } from '@/services/supabase';
 

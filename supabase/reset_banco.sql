@@ -36,6 +36,8 @@ drop table if exists public.estados_atividades cascade;
 drop table if exists public.sessoes cascade;
 drop table if exists public.alunos cascade;
 drop table if exists public.convites cascade;
+drop table if exists public.gabarito_atividades cascade;
+drop table if exists public.material_professor cascade;
 drop table if exists public.professores cascade;
 drop table if exists public.tentativas_login cascade;
 
@@ -85,6 +87,9 @@ drop function if exists public.obter_dados_sessao(text) cascade;
 drop function if exists public.criar_aluno(text, text, text) cascade;
 drop function if exists public.professor_redefinir_pin_aluno(text, text) cascade;
 drop function if exists public.aluno_salvar(text, text, text, jsonb) cascade;
+drop function if exists public.aluno_verificar(text, text, text, jsonb) cascade;
+drop function if exists public.professor_indice_correcao(text) cascade;
+drop function if exists public.professor_gabaritos(text) cascade;
 drop function if exists public.aluno_reiniciar_licao(text, text) cascade;
 drop function if exists public.professor_corrigir(text, text, text, text, jsonb) cascade;
 drop function if exists public.professor_reabrir(text, text, text, text) cascade;
@@ -107,6 +112,12 @@ drop function if exists public._normalizar_chave(text) cascade;
 drop function if exists public._senha_valida(text) cascade;
 drop function if exists public._aluno_json(uuid) cascade;
 drop function if exists public._tam_max_str_jsonb(jsonb) cascade;
+drop function if exists public._normalizar_resposta(text, boolean, boolean) cascade;
+drop function if exists public._corrigir_atividade(text, jsonb) cascade;
+drop function if exists public._recalcular_correcoes() cascade;
+drop function if exists public._prazos_sessao(text) cascade;
+drop function if exists public._vencimento_sessao(text, timestamptz) cascade;
+drop function if exists public._sessoes_definir_vencimento() cascade;
 
 -- Desarma a trava ao concluir
 set app.permitir_reset = '';

@@ -1,4 +1,4 @@
-import type { CourseManifest, GradingIndex, LessonCode, LessonData } from '@/types';
+import type { CourseManifest, LessonCode, LessonData } from '@/types';
 import manifestJson from '../courseManifest.json';
 
 export const LESSON_ORDER: readonly LessonCode[] = [
@@ -38,7 +38,5 @@ export async function loadLesson(code: LessonCode): Promise<LessonData> {
   return mod.default as LessonData;
 }
 
-export async function loadGradingIndex(): Promise<GradingIndex> {
-  const mod = await import('../gradingIndex.json');
-  return mod.default as GradingIndex;
-}
+// O índice de correção (com respostas) não fica mais no front-end:
+// o professor o recebe via RPC `professor_indice_correcao` (services/teacherProgress.ts).

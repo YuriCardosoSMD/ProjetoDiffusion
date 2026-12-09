@@ -6,7 +6,7 @@ import { AppShell } from '@/components/layout';
 import { CredentialCard } from '@/components/shared/CredentialCard';
 import { TeacherPageHeader } from '@/components/teacher/TeacherPageHeader';
 import { Button, Card, CardContent, CardHeader, Input } from '@/components/ui';
-import { useApp, useDialog } from '@/contexts/AppContext';
+import { useApp, useDialog } from '@/contexts/useApp';
 import {
   EMAIL_MAX_LEN,
   NAME_MAX_LEN,

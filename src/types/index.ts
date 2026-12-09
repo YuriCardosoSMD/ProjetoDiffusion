@@ -36,6 +36,20 @@ export type Skill = 'reading' | 'writing' | 'speaking' | 'listening';
 
 export type ActivityMode = 'graded' | 'open' | 'practice';
 
+/** Resultado da correção automática feita no servidor (aluno_salvar). */
+export interface ServerGradingItem {
+  ok: boolean;
+  /** Só vem nas questões erradas, depois do envio. */
+  esperado?: string;
+  dica?: string;
+}
+
+export interface ServerGrading {
+  score: number;
+  total: number;
+  itens: ServerGradingItem[];
+}
+
 export interface ActivityState {
   vals?: string[];
   checks?: boolean[];
@@ -46,6 +60,8 @@ export interface ActivityState {
   teacherScore?: number | null;
   teacherConfirmed?: boolean;
   reviewedAt?: string | null;
+  /** Preenchido pelo servidor no envio final; nunca enviado pelo navegador. */
+  correcao?: ServerGrading | null;
 }
 
 export interface TeacherReviewPayload {

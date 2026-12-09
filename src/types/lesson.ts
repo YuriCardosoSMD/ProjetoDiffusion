@@ -99,11 +99,10 @@ export interface QuestionDef {
   index: number;
   type: QuestionType;
   label: string;
-  answers?: string[];
-  show?: string;
-  hint?: string;
-  caseSensitive?: boolean;
-  checkPunct?: boolean;
+  /*
+   * Respostas, `show`, `hint`, `caseSensitive` e `checkPunct` NÃO existem mais
+   * nas lições: ficam no Supabase (gabarito_atividades). Ver GradingQuestion.
+   */
   optsKey?: string;
   options?: QuestionOption[];
   chips?: QuestionChip[];
@@ -185,6 +184,7 @@ export interface GradingQuestion {
   type: QuestionType;
   answers?: string[];
   show?: string;
+  hint?: string;
   caseSensitive?: boolean;
   checkPunct?: boolean;
   optsKey?: string;

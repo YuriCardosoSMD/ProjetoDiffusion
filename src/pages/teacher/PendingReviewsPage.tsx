@@ -4,7 +4,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { AppShell } from '@/components/layout';
 import { TeacherPageHeader } from '@/components/teacher/TeacherPageHeader';
 import { Badge, Card } from '@/components/ui';
-import { useApp } from '@/contexts/AppContext';
+import { useApp } from '@/contexts/useApp';
 import {
   collectPendingItems,
   formatDatePtBr,

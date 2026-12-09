@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge, Button, Card, Input, Textarea, type BadgeVariant } from '@/components/ui';
-import { useApp, useDialog } from '@/contexts/AppContext';
+import { useApp, useDialog } from '@/contexts/useApp';
 import { cn } from '@/lib/cn';
 import { FEEDBACK_MAX_LEN, formatCharNum } from '@/lib/validation';
 import { isQuestionCorrect } from '@/services/grading';

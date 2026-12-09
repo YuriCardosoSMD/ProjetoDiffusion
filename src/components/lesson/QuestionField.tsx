@@ -3,8 +3,7 @@ import { Textarea } from '@/components/ui';
 import { OPT_LISTS } from '@/data/optLists';
 import { cn } from '@/lib/cn';
 import { OPEN_ANSWER_MAX_LEN, SHORT_ANSWER_MAX_LEN } from '@/lib/validation';
-import { isQuestionCorrect } from '@/services/grading';
-import type { ActivityMode, QuestionDef } from '@/types';
+import type { ActivityMode, QuestionDef, ServerGradingItem } from '@/types';
 
 const WIDTH_CLASS_MAP: Record<string, string> = {
   'w-70': 'w-20 max-w-full',
@@ -26,6 +25,8 @@ export interface QuestionFieldProps {
   locked: boolean;
   submitted: boolean;
   mode: ActivityMode;
+  /** Resultado desta questão calculado pelo servidor (só existe após o envio). */
+  result?: ServerGradingItem;
 }
 
 export function QuestionField({
@@ -35,9 +36,10 @@ export function QuestionField({
   locked,
   submitted,
   mode,
+  result,
 }: QuestionFieldProps) {
-  const showGrading = submitted && mode === 'graded';
-  const isOk = showGrading ? isQuestionCorrect(q, value) : false;
+  const showGrading = submitted && mode === 'graded' && !!result;
+  const isOk = !!result?.ok;
 
   const feedbackClass = showGrading
     ? isOk
@@ -222,7 +224,8 @@ export function QuestionField({
     );
   }
 
-  const expectedLabel = q.show || (q.answers?.[0] ?? '');
+  const expectedLabel = result?.esperado ?? '';
+  const hint = result?.dica;
 
   return (
     <span className={cn(q.type === 'textarea' ? 'block w-full' : 'inline-flex flex-wrap items-center gap-1.5')}>
@@ -241,9 +244,9 @@ export function QuestionField({
           ) : (
             <>
               <span>✘ {expectedLabel}</span>
-              {q.hint && (
+              {hint && (
                 <span lang="pt-BR" className="font-normal">
-                  — {q.hint}
+                  — {hint}
                 </span>
               )}
             </>

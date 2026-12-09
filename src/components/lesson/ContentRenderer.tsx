@@ -7,6 +7,7 @@ import type {
   ContentNode,
   ElementNode,
   QuestionDef,
+  ServerGradingItem,
   VisualNode,
 } from '@/types';
 import { QuestionField } from './QuestionField';
@@ -103,7 +104,7 @@ function AudioButton({
   const { activeId, play, ttsSupported } = useAudioPlayer();
   const isPlaying = activeId === id;
   const disabled = !ttsSupported && !audioSrc;
-  const cleanLabel = label.replace(/^[▶🔊]\s*/, '').trim() || 'Ouvir';
+  const cleanLabel = label.replace(/^(?:▶|🔊)\uFE0F?\s*/u, '').trim() || 'Ouvir';
 
   return (
     <button
@@ -144,6 +145,8 @@ export interface ContentRendererProps {
   locked?: boolean;
   submitted?: boolean;
   mode?: ActivityMode;
+  /** Correção do servidor por questão (índice = `question.index`). */
+  results?: ServerGradingItem[];
 }
 
 export function ContentRenderer({
@@ -157,6 +160,7 @@ export function ContentRenderer({
   locked = false,
   submitted = false,
   mode = 'graded',
+  results,
 }: ContentRendererProps) {
   const fallbackScope = useId();
   const effectiveScope = scopeId ?? fallbackScope;
@@ -262,6 +266,7 @@ export function ContentRenderer({
             locked={locked}
             submitted={submitted}
             mode={mode}
+            result={results?.[node.index]}
           />
         );
       }

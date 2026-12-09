@@ -6,7 +6,13 @@ import {
   PASSWORD_MAX_LEN,
   PASSWORD_MIN_LEN,
 } from '@/lib/validation';
-import type { ActivityState, Role, TeacherReviewPayload } from '@/types';
+import type {
+  ActivityState,
+  GabaritoData,
+  GradingIndex,
+  Role,
+  TeacherReviewPayload,
+} from '@/types';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -80,6 +86,10 @@ export function friendlyDbError(err: unknown): string {
     RECUPERACAO_INVALIDA: 'E-mail ou chave de recuperação incorretos.',
     SENHA_ATUAL_INCORRETA: 'Senha atual incorreta.',
     CONVITE_INVALIDO: 'Código de convite inválido ou já utilizado.',
+    VERIFICACAO_JA_USADA: 'Você já usou a verificação desta atividade.',
+    ATIVIDADE_JA_ENVIADA: 'Esta atividade já foi enviada.',
+    GABARITO_NAO_ENCONTRADO:
+      'O gabarito desta atividade não está disponível no servidor. Avise o professor.',
   };
 
   for (const key of Object.keys(MSG)) {
@@ -277,6 +287,32 @@ export function rpcStudentSave(
     p_atividade: activityId,
     p_estado: state,
   });
+}
+
+/** "Verificar (prática)": uso único; o servidor devolve só a contagem de acertos. */
+export function rpcStudentCheck(
+  token: string,
+  lessonCode: string,
+  activityId: string,
+  vals: string[],
+): Promise<{ score: number; total: number }> {
+  return dbRpc<{ score: number; total: number }>('aluno_verificar', {
+    p_token: token,
+    p_licao: lessonCode,
+    p_atividade: activityId,
+    p_vals: vals,
+  });
+}
+
+/** Índice de correção (com respostas) — somente sessão de professor. */
+export async function rpcTeacherGradingIndex(token: string): Promise<GradingIndex> {
+  const data = await dbRpc<GradingIndex | null>('professor_indice_correcao', { p_token: token });
+  return data ?? {};
+}
+
+/** Gabarito consolidado do professor — somente sessão de professor. */
+export function rpcTeacherGabaritos(token: string): Promise<GabaritoData | null> {
+  return dbRpc<GabaritoData | null>('professor_gabaritos', { p_token: token });
 }
 
 export function rpcTeacherReview(

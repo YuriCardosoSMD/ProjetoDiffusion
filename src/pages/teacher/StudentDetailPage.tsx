@@ -16,7 +16,7 @@ import {
   ProgressBar,
   type BadgeVariant,
 } from '@/components/ui';
-import { useApp, useDialog } from '@/contexts/AppContext';
+import { useApp, useDialog } from '@/contexts/useApp';
 import { friendlyDbError } from '@/services/supabase';
 import {
   formatDatePtBr,

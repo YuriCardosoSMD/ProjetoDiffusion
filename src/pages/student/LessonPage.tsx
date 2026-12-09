@@ -13,7 +13,7 @@ import { AppShell } from '@/components/layout';
 import { ActivityCard } from '@/components/lesson/ActivityCard';
 import { ContentRenderer } from '@/components/lesson/ContentRenderer';
 import { Card, ProgressBar } from '@/components/ui';
-import { useApp } from '@/contexts/AppContext';
+import { useApp } from '@/contexts/useApp';
 import { LESSON_ORDER, loadLesson } from '@/data/lessons';
 import { cn } from '@/lib/cn';
 import { prefersReducedMotion } from '@/lib/validation';

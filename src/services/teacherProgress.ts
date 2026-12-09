@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { courseManifest, LESSON_ORDER, loadGradingIndex } from '@/data/lessons';
+import { useApp } from '@/contexts/useApp';
+import { courseManifest, LESSON_ORDER } from '@/data/lessons';
 import { OPT_LISTS } from '@/data/optLists';
 import { UNITS_META } from '@/data/units';
-import { computeActivityScore } from '@/services/grading';
+import { computeActivityScore, summarizeServerGrading } from '@/services/grading';
 import { stateKey } from '@/services/outbox';
+import { rpcTeacherGradingIndex } from '@/services/supabase';
 import type {
   ActivityMode,
   ActivityState,
@@ -14,38 +16,71 @@ import type {
   Student,
 } from '@/types';
 
+/*
+ * Índice de correção (com respostas): vem do servidor via RPC de professor.
+ * Fica só em memória e é vinculado ao token — se a sessão mudar, é descartado.
+ */
 let cachedGradingIndex: GradingIndex | null = null;
+let cachedForToken = '';
 let gradingPromise: Promise<GradingIndex> | null = null;
+let promiseForToken = '';
 
-export function getCachedGradingIndex(): Promise<GradingIndex> {
-  if (cachedGradingIndex) return Promise.resolve(cachedGradingIndex);
-  if (!gradingPromise) {
-    gradingPromise = loadGradingIndex().then((idx) => {
-      cachedGradingIndex = idx;
-      return idx;
-    });
+export function getCachedGradingIndex(token: string): Promise<GradingIndex> {
+  if (cachedGradingIndex && cachedForToken === token) return Promise.resolve(cachedGradingIndex);
+  if (cachedForToken !== token) {
+    cachedGradingIndex = null;
+    cachedForToken = '';
+  }
+  if (!gradingPromise || promiseForToken !== token) {
+    promiseForToken = token;
+    const current = rpcTeacherGradingIndex(token)
+      .then((idx) => {
+        if (promiseForToken === token) {
+          cachedGradingIndex = idx;
+          cachedForToken = token;
+        }
+        return idx;
+      })
+      .catch((err) => {
+        if (gradingPromise === current) gradingPromise = null; // permite nova tentativa
+        throw err;
+      });
+    gradingPromise = current;
   }
   return gradingPromise;
 }
 
 export function useGradingIndex() {
-  const [gradingIndex, setGradingIndex] = useState<GradingIndex | null>(cachedGradingIndex);
+  const { session } = useApp();
+  const token = session?.role === 'teacher' ? session.token : '';
+  const initial = cachedGradingIndex && cachedForToken === token ? cachedGradingIndex : null;
+  const [gradingIndex, setGradingIndex] = useState<GradingIndex | null>(initial);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (cachedGradingIndex) {
+    if (!token) {
+      setGradingIndex(null);
+      return;
+    }
+    if (cachedGradingIndex && cachedForToken === token) {
       setGradingIndex(cachedGradingIndex);
       return;
     }
     let cancelled = false;
-    void getCachedGradingIndex().then((idx) => {
-      if (!cancelled) setGradingIndex(idx);
-    });
+    setError(false);
+    getCachedGradingIndex(token)
+      .then((idx) => {
+        if (!cancelled) setGradingIndex(idx);
+      })
+      .catch(() => {
+        if (!cancelled) setError(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [token]);
 
-  return { gradingIndex, loading: gradingIndex === null };
+  return { gradingIndex, loading: gradingIndex === null && !error, error };
 }
 
 export function normalizeSearch(t: string): string {
@@ -155,8 +190,11 @@ export function getStudentProgress(
         ls.done++;
         if (actMeta.mode === 'graded') {
           const gEntry = gradingIndex?.[actMeta.id];
-          const qDefs = gEntry?.questions ?? [];
-          const sc = computeActivityScore(qDefs, st.vals ?? [], st.teacherScore);
+          // Com o índice do servidor: recalcula (reflete gabarito atual).
+          // Sem ele (carregando/offline): usa a correção gravada no envio.
+          const sc = gEntry
+            ? computeActivityScore(gEntry.questions, st.vals ?? [], st.teacherScore)
+            : summarizeServerGrading(st.correcao, actMeta.questionCount, st.teacherScore);
           item.score = sc;
           ls.gradedSum += sc.score;
           ls.gradedTotal += sc.total;

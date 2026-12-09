@@ -6,7 +6,7 @@ import { AppShell } from '@/components/layout';
 import { ActivityReviewCard } from '@/components/teacher/ActivityReviewCard';
 import { TeacherPageHeader } from '@/components/teacher/TeacherPageHeader';
 import { Button, Card } from '@/components/ui';
-import { useApp, useDialog } from '@/contexts/AppContext';
+import { useApp, useDialog } from '@/contexts/useApp';
 import { LESSON_ORDER, loadLesson } from '@/data/lessons';
 import { LESSONS_META } from '@/data/units';
 import { cn } from '@/lib/cn';

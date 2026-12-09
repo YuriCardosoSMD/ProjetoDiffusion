@@ -10,7 +10,7 @@ import {
   Input,
   PasswordInput,
 } from '@/components/ui';
-import { useApp } from '@/contexts/AppContext';
+import { useApp } from '@/contexts/useApp';
 import { validateEmailInput, validatePasswordInput } from '@/lib/validation';
 import { friendlyDbError } from '@/services/supabase';
 

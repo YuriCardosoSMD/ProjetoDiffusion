@@ -11,7 +11,7 @@ import {
   ProgressBar,
   type BadgeVariant,
 } from '@/components/ui';
-import { useApp } from '@/contexts/AppContext';
+import { useApp } from '@/contexts/useApp';
 import { LESSONS_META, UNITS_META } from '@/data/units';
 
 export function UnitTopicsPage() {

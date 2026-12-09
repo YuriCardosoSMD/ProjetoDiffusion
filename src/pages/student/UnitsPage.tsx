@@ -14,7 +14,7 @@ import {
   Select,
   type BadgeVariant,
 } from '@/components/ui';
-import { useApp } from '@/contexts/AppContext';
+import { useApp } from '@/contexts/useApp';
 import { UNITS_META } from '@/data/units';
 
 export function UnitsPage() {

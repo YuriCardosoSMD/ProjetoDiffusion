@@ -11,11 +11,12 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge, Button, Card, type BadgeVariant } from '@/components/ui';
-import { useApp, useDialog } from '@/contexts/AppContext';
+import { useApp, useDialog } from '@/contexts/useApp';
 import { cn } from '@/lib/cn';
 import { OPEN_ANSWER_MAX_LEN, SHORT_ANSWER_MAX_LEN, formatCharNum } from '@/lib/validation';
-import { computeActivityScore } from '@/services/grading';
+import { summarizeServerGrading } from '@/services/grading';
 import { loadDraftState, removeDraftState, saveDraftState } from '@/services/outbox';
+import { errorHas, friendlyDbError } from '@/services/supabase';
 import type { ActivityData, ActivityState, Skill } from '@/types';
 import { ContentRenderer } from './ContentRenderer';
 import { SpeakingRecorder } from './SpeakingRecorder';
@@ -48,7 +49,7 @@ export interface ActivityCardProps {
 }
 
 export function ActivityCard({ activity, lessonCode, savedState }: ActivityCardProps) {
-  const { session, saveStudentActivity } = useApp();
+  const { session, saveStudentActivity, checkStudentActivity } = useApp();
   const { alert, confirm } = useDialog();
   const studentCode = session?.role === 'student' ? session.code ?? '' : '';
 
@@ -57,6 +58,7 @@ export function ActivityCard({ activity, lessonCode, savedState }: ActivityCardP
   const [checks, setChecks] = useState<boolean[]>(() => activity.checks.map(() => false));
   const [checkedOnce, setCheckedOnce] = useState(false);
   const [preCheckMsg, setPreCheckMsg] = useState('');
+  const [checking, setChecking] = useState(false);
   const [hasDraft, setHasDraft] = useState(false);
 
   const draftTimerRef = useRef<number | null>(null);
@@ -128,12 +130,28 @@ export function ActivityCard({ activity, lessonCode, savedState }: ActivityCardP
     scheduleDraftSave(vals, next);
   };
 
-  const handlePreCheck = () => {
-    if (done || checkedOnce || activity.mode !== 'graded') return;
-    const { score, total } = computeActivityScore(activity.questions, vals);
-    setCheckedOnce(true);
-    setPreCheckMsg(`Você acertou ${score} de ${total} até agora. Revise antes de enviar.`);
-    saveStudentActivity(lessonCode, activity.id, { done: false, checked: true });
+  // A conferência é feita no servidor (aluno_verificar): o navegador não tem o gabarito.
+  const handlePreCheck = async () => {
+    if (done || checkedOnce || checking || activity.mode !== 'graded') return;
+    setChecking(true);
+    try {
+      const { score, total } = await checkStudentActivity(
+        lessonCode,
+        activity.id,
+        vals.map((v) => v.trim()),
+      );
+      setCheckedOnce(true);
+      setPreCheckMsg(`Você acertou ${score} de ${total} até agora. Revise antes de enviar.`);
+    } catch (err) {
+      if (errorHas(err, 'VERIFICACAO_JA_USADA')) {
+        setCheckedOnce(true);
+        setPreCheckMsg('A verificação desta atividade já foi usada.');
+      } else if (!errorHas(err, 'SESSAO_INVALIDA')) {
+        toast.error(friendlyDbError(err));
+      }
+    } finally {
+      setChecking(false);
+    }
   };
 
   const handleSubmit = async () => {
@@ -212,14 +230,20 @@ export function ActivityCard({ activity, lessonCode, savedState }: ActivityCardP
     variant: 'pending',
     label: 'Status: Pendente',
   };
+  const gradedSummary =
+    done && activity.mode === 'graded'
+      ? summarizeServerGrading(
+          savedState?.correcao,
+          activity.questions.length,
+          savedState?.teacherScore,
+        )
+      : null;
+
   if (done) {
-    if (activity.mode === 'graded') {
-      const { score, total } = computeActivityScore(
-        activity.questions,
-        vals,
-        savedState?.teacherScore,
-      );
-      statusBadge = { variant: 'done', label: `Concluída: ${score}/${total}` };
+    if (gradedSummary) {
+      statusBadge = gradedSummary.pending
+        ? { variant: 'done', label: 'Status: Enviada (corrigindo…)' }
+        : { variant: 'done', label: `Concluída: ${gradedSummary.score}/${gradedSummary.total}` };
     } else if (activity.mode === 'open') {
       statusBadge = savedState?.feedback
         ? { variant: 'done', label: 'Status: Corrigida' }
@@ -230,11 +254,6 @@ export function ActivityCard({ activity, lessonCode, savedState }: ActivityCardP
         : { variant: 'done', label: 'Status: Praticada (autoavaliação)' };
     }
   }
-
-  const gradedSummary =
-    done && activity.mode === 'graded'
-      ? computeActivityScore(activity.questions, vals, savedState?.teacherScore)
-      : null;
 
   const anyChecked = checks.some(Boolean);
   const toggleLabel = open
@@ -315,6 +334,7 @@ export function ActivityCard({ activity, lessonCode, savedState }: ActivityCardP
                 locked={done}
                 submitted={done}
                 mode={activity.mode}
+                results={gradedSummary ? savedState?.correcao?.itens : undefined}
               />
             </div>
           ))}
@@ -330,8 +350,9 @@ export function ActivityCard({ activity, lessonCode, savedState }: ActivityCardP
                   type="button"
                   variant="secondary"
                   size="sm"
-                  disabled={checkedOnce}
-                  onClick={handlePreCheck}
+                  disabled={checkedOnce || checking}
+                  loading={checking}
+                  onClick={() => void handlePreCheck()}
                 >
                   Verificar (prática)
                 </Button>
@@ -379,7 +400,14 @@ export function ActivityCard({ activity, lessonCode, savedState }: ActivityCardP
               role="status"
               className="rounded-xl border border-[var(--color-border-hover)] border-l-4 border-l-[var(--color-accent)] bg-[var(--color-surface-alt)] px-4 py-3 text-sm space-y-2"
             >
-              {activity.mode === 'graded' && gradedSummary && (
+              {gradedSummary?.pending && (
+                <div className="font-semibold text-[var(--color-primary)]">
+                  Enviado! Sua nota e as correções aparecem assim que a atividade
+                  sincronizar com o servidor.
+                </div>
+              )}
+
+              {gradedSummary && !gradedSummary.pending && (
                 <div className="font-bold text-[var(--color-primary)] tabular-nums">
                   {gradedSummary.adjusted
                     ? `Nota ajustada pelo professor: ${gradedSummary.score}/${gradedSummary.total} (correção automática: ${gradedSummary.autoScore}/${gradedSummary.total}).`
